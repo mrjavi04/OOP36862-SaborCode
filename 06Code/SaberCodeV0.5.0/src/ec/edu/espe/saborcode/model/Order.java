@@ -27,23 +27,31 @@ public class Order {
     }
 
     public void addDetail(OrderDetail detail) {
-        details.add(detail);
+        if (detail != null) {
+            details.add(detail);
+        }
     }
 
     public void addDrink(Drink drink) {
-        drinks.add(drink);
+        if (drink != null) {
+            drinks.add(drink);
+        }
     }
 
     public void addSide(Side side) {
-        sides.add(side);
+        if (side != null) {
+            sides.add(side);
+        }
     }
 
     public void addExtraPortion(ExtraPortion extra) {
-        extraPortions.add(extra);
+        if (extra != null) {
+            extraPortions.add(extra);
+        }
     }
 
     public void setTip(Tip tip) {
-        this.tip = tip;
+        this.tip = (tip != null) ? tip : new Tip(0);
     }
 
     public double calculateSubtotal() {
@@ -62,7 +70,7 @@ public class Order {
 
     public double calculateTotal() {
         double subtotal = calculateSubtotal();
-        double tipAmount = tip.calculateTipAmount(subtotal);
+        double tipAmount = (tip != null) ? tip.calculateTipAmount(subtotal) : 0.0;
         return subtotal + tipAmount;
     }
 

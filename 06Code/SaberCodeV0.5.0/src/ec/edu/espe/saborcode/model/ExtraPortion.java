@@ -32,7 +32,7 @@ public class ExtraPortion {
         this.name = baseExtra.getName();
         this.price = baseExtra.getPrice();
         this.quantity = quantity;
-        this.selectedPieces = selectedPieces;
+        this.selectedPieces = (selectedPieces != null) ? selectedPieces : "";
     }
 
     public int getId() { return id; }
@@ -50,7 +50,7 @@ public class ExtraPortion {
         String text = quantity + "x Porcion extra de " + name + 
                       " ($" + String.format("%.2f", price) + " c/u) - Subtotal: $" + 
                       String.format("%.2f", getSubtotal());
-        if (!selectedPieces.isEmpty()) {
+        if (selectedPieces != null && !selectedPieces.isEmpty()) {
             text += "\n      -> Presa(s) extra elegida(s): " + selectedPieces;
         }
         return text;

@@ -8,6 +8,9 @@ import ec.edu.espe.saborcode.controller.MenuController;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  *
@@ -15,27 +18,85 @@ import java.io.PrintWriter;
  */
 public class FileManager {
 
-    public static void exportOrderToCSV(Order order) {
-        String filename = "reporte_orden_" + order.getId() + ".csv";
+    private static final DateTimeFormatter FILE_NAME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+
+    public static String exportDailySalesToCSV(List<Order> dailyOrders) {
+        String timestamp = LocalDateTime.now().format(FILE_NAME_FORMATTER);
+        String filename = "reporte_ventas_" + timestamp + ".csv";
+
+        double totalSales = 0.0;
+        double totalTips = 0.0;
+        double totalGrand = 0.0;
+
         try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
-            pw.println("Categoria;Descripcion;Cantidad;Precio Unitario;Subtotal");
-            
-            for (OrderDetail od : order.getDetails()) {
-                pw.println("Platillo;" + od.getDish().getName() + ";" + od.getQuantity() + ";" + od.getDish().getPrice() + ";" + od.getSubtotal());
+            pw.println("sep=;");
+            pw.println("Orden ID;Mesa;Categoria;Descripcion;Cantidad;Precio Unitario;Subtotal");
+
+            if (dailyOrders != null) {
+                for (Order order : dailyOrders) {
+                    double sub = order.calculateSubtotal();
+                    double tot = order.calculateTotal();
+                    double tipAmt = tot - sub;
+                    totalSales += sub;
+                    totalTips += tipAmt;
+                    totalGrand += tot;
+
+                    for (OrderDetail od : order.getDetails()) {
+                        pw.println(
+                            order.getId() + ";" +
+                            order.getTableNumber() + ";" +
+                            "Platillo;" +
+                            escapeCsv(od.getDish().getName()) + ";" +
+                            od.getQuantity() + ";" +
+                            String.format("%.2f", od.getDish().getPrice()) + ";" +
+                            String.format("%.2f", od.getSubtotal())
+                        );
+                    }
+                    for (ExtraPortion ep : order.getExtraPortions()) {
+                        pw.println(
+                            order.getId() + ";" +
+                            order.getTableNumber() + ";" +
+                            "Porcion Extra;" +
+                            escapeCsv(ep.getName()) + ";" +
+                            ep.getQuantity() + ";" +
+                            String.format("%.2f", ep.getPrice()) + ";" +
+                            String.format("%.2f", ep.getSubtotal())
+                        );
+                    }
+                    for (Drink d : order.getDrinks()) {
+                        pw.println(
+                            order.getId() + ";" +
+                            order.getTableNumber() + ";" +
+                            "Bebida;" +
+                            escapeCsv(d.getName()) + ";" +
+                            d.getQuantity() + ";" +
+                            String.format("%.2f", d.getPrice()) + ";" +
+                            String.format("%.2f", d.getSubtotal())
+                        );
+                    }
+                    for (Side s : order.getSides()) {
+                        pw.println(
+                            order.getId() + ";" +
+                            order.getTableNumber() + ";" +
+                            "Acompanamiento;" +
+                            escapeCsv(s.getName()) + ";" +
+                            s.getQuantity() + ";0.00;0.00"
+                        );
+                    }
+                }
             }
-            for (ExtraPortion ep : order.getExtraPortions()) {
-                pw.println("Porcion Extra;" + ep.getName() + ";" + ep.getQuantity() + ";" + ep.getPrice() + ";" + ep.getSubtotal());
-            }
-            for (Drink d : order.getDrinks()) {
-                pw.println("Bebida;" + d.getName() + ";" + d.getQuantity() + ";" + d.getPrice() + ";" + d.getSubtotal());
-            }
-            
-            pw.println(";;;Subtotal;" + order.calculateSubtotal());
-            pw.println(";;;Total con Propina;" + order.calculateTotal());
-            
+
+            pw.println(";;;;;;");
+            pw.println(";;;Total Ventas Sin Propina;;;" + String.format("%.2f", totalSales));
+            pw.println(";;;Total Propinas;;;" + String.format("%.2f", totalTips));
+            pw.println(";;;Total General del Dia;;;" + String.format("%.2f", totalGrand));
+
             System.out.println("-> Reporte CSV generado con exito: " + filename);
+            return filename;
         } catch (IOException e) {
             System.out.println("-> Error al exportar el reporte CSV: " + e.getMessage());
+            return null;
         }
     }
 
@@ -44,47 +105,42 @@ public class FileManager {
         try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
             pw.println("{");
             
-            // 1. Platillos
             pw.println("  \"dishes\": [");
             for (int i = 0; i < menuCtrl.getMenu().size(); i++) {
                 var d = menuCtrl.getMenu().get(i);
-                pw.print("    { \"id\": " + d.getId() + ", \"name\": \"" + d.getName() + "\", \"price\": " + d.getPrice() + ", \"description\": \"" + d.getDescription() + "\" }");
+                pw.print("    { \"id\": " + d.getId() + ", \"name\": \"" + escapeJson(d.getName()) + "\", \"price\": " + d.getPrice() + ", \"description\": \"" + escapeJson(d.getDescription()) + "\" }");
                 if (i < menuCtrl.getMenu().size() - 1) pw.println(","); else pw.println();
             }
             pw.println("  ],");
 
-            // 2. Presas de Pollo
             pw.println("  \"chickenPieces\": [");
             for (int i = 0; i < menuCtrl.getChickenPiecesMenu().size(); i++) {
                 var cp = menuCtrl.getChickenPiecesMenu().get(i);
-                pw.print("    { \"id\": " + cp.getId() + ", \"name\": \"" + cp.getName() + "\" }");
+                pw.print("    { \"id\": " + cp.getId() + ", \"name\": \"" + escapeJson(cp.getName()) + "\" }");
                 if (i < menuCtrl.getChickenPiecesMenu().size() - 1) pw.println(","); else pw.println();
             }
             pw.println("  ],");
 
-            // 3. Porciones Extra
             pw.println("  \"extraPortions\": [");
             for (int i = 0; i < menuCtrl.getExtraPortionsMenu().size(); i++) {
                 var ep = menuCtrl.getExtraPortionsMenu().get(i);
-                pw.print("    { \"id\": " + ep.getId() + ", \"name\": \"" + ep.getName() + "\", \"price\": " + ep.getPrice() + " }");
+                pw.print("    { \"id\": " + ep.getId() + ", \"name\": \"" + escapeJson(ep.getName()) + "\", \"price\": " + ep.getPrice() + " }");
                 if (i < menuCtrl.getExtraPortionsMenu().size() - 1) pw.println(","); else pw.println();
             }
             pw.println("  ],");
 
-            // 4. Bebidas
             pw.println("  \"drinks\": [");
             for (int i = 0; i < menuCtrl.getDrinksMenu().size(); i++) {
                 var b = menuCtrl.getDrinksMenu().get(i);
-                pw.print("    { \"id\": " + b.getId() + ", \"name\": \"" + b.getName() + "\", \"price\": " + b.getPrice() + " }");
+                pw.print("    { \"id\": " + b.getId() + ", \"name\": \"" + escapeJson(b.getName()) + "\", \"price\": " + b.getPrice() + " }");
                 if (i < menuCtrl.getDrinksMenu().size() - 1) pw.println(","); else pw.println();
             }
             pw.println("  ],");
 
-            // 5. Acompañamientos
             pw.println("  \"sides\": [");
             for (int i = 0; i < menuCtrl.getSidesMenu().size(); i++) {
                 var s = menuCtrl.getSidesMenu().get(i);
-                pw.print("    { \"id\": " + s.getId() + ", \"name\": \"" + s.getName() + "\" }");
+                pw.print("    { \"id\": " + s.getId() + ", \"name\": \"" + escapeJson(s.getName()) + "\" }");
                 if (i < menuCtrl.getSidesMenu().size() - 1) pw.println(","); else pw.println();
             }
             pw.println("  ]");
@@ -94,5 +150,22 @@ public class FileManager {
         } catch (IOException e) {
             System.out.println("-> Error al guardar el archivo JSON: " + e.getMessage());
         }
+    }
+
+    private static String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\n", "\\n")
+                    .replace("\r", "\\r");
+    }
+
+    private static String escapeCsv(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace(";", ",");
     }
 }

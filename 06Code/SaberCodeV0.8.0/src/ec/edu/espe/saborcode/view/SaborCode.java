@@ -1,6 +1,12 @@
 package ec.edu.espe.saborcode.view;
 
 import ec.edu.espe.saborcode.controller.MenuController;
+import ec.edu.espe.saborcode.controller.DrinkController;
+import ec.edu.espe.saborcode.model.Credentials;
+import ec.edu.espe.saborcode.model.DrinkStorage;
+import java.awt.GraphicsEnvironment;
+import java.nio.file.Path;
+import java.util.Arrays;
 import ec.edu.espe.saborcode.model.Chef;
 import ec.edu.espe.saborcode.model.ChickenPiece;
 import ec.edu.espe.saborcode.model.Dish;
@@ -26,12 +32,25 @@ public class SaborCode {
     private static boolean dailyReportExported = false;
 
     public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        boolean console = GraphicsEnvironment.isHeadless() || Arrays.asList(args).contains("--console");
         MenuController menuCtrl = new MenuController();
         loadInitialData(menuCtrl);
+        DrinkController drinkController;
+        try {
+            Splash.show(console);
+            if (!Login.show(new Credentials(Path.of("credentials.properties")), scanner, console)) {
+                scanner.close();
+                return;
+            }
+            drinkController = new DrinkController(menuCtrl, new DrinkStorage(Path.of("drinks.properties")));
+        } catch (Exception e) {
+            System.out.println("No se pudo iniciar SaborCode: " + e.getMessage());
+            scanner.close();
+            return;
+        }
         Chef chef = new Chef("Chef Principal");
         Manager manager = new Manager("Administrador");
-        Scanner scanner = new Scanner(System.in);
-
         FileManager.saveMenuToJson(menuCtrl);
 
         List<Table> restaurantTables = new ArrayList<>();
@@ -74,7 +93,7 @@ public class SaborCode {
                     handleChefPanel(chef, restaurantTables, scanner);
                     break;
                 case 4:
-                    running = handleManagerPanel(manager, restaurantTables, scanner);
+                    running = handleManagerPanel(manager, restaurantTables, scanner, menuCtrl, drinkController);
                     break;
                 default:
                     System.out.println("Opcion no valida.");
@@ -205,7 +224,7 @@ public class SaborCode {
         }
     }
 
-    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner) {
+    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner, MenuController menuCtrl, DrinkController drinkController) {
         boolean inManagerPanel = true;
         while (inManagerPanel) {
             System.out.println("\n=== PANEL DE ADMINISTRADOR / MANAGER (" + manager.getName() + ") ===");
@@ -214,8 +233,9 @@ public class SaborCode {
             System.out.println("3. Generar reporte CSV ahora (con fecha y hora)");
             System.out.println("4. Finalizar dia, generar CSV y cerrar programa");
             System.out.println("5. Volver al menu principal");
+            System.out.println("6. Gestionar bebidas (CRUD)");
 
-            int choice = readIntInRange(scanner, "Elija una opcion: ", 1, 5);
+            int choice = readIntInRange(scanner, "Elija una opcion: ", 1, 6);
 
             if (choice == 1) {
                 List<Order> allOrders = manager.collectAllOrders(completedOrdersToday, restaurantTables);
@@ -241,6 +261,8 @@ public class SaborCode {
                 dailyReportExported = true;
                 System.out.println("\nJornada finalizada por el Manager. Cerrando SaborCode...");
                 return false;
+            } else if (choice == 6) {
+                DrinkView.show(drinkController, menuCtrl, scanner);
             } else {
                 inManagerPanel = false;
             }
@@ -761,9 +783,9 @@ public class SaborCode {
         showDrinks(menuCtrl);
         int drinkId = readIntInRange(
             scanner,
-            "\nQue bebida desea para acompanar su pedido? (Ingrese el ID del 1 al " + menuCtrl.getDrinksMenu().size() + ", o 0 para ninguna): ",
+            "\nQue bebida desea para acompanar su pedido? (Ingrese un ID del catalogo o 0 para ninguna): ",
             0,
-            menuCtrl.getDrinksMenu().size()
+            Integer.MAX_VALUE
         );
 
         if (drinkId > 0) {

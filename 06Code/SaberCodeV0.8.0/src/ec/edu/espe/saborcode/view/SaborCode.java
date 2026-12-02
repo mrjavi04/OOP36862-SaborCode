@@ -26,8 +26,18 @@ public class SaborCode {
     private static boolean dailyReportExported = false;
 
     public static void main(String[] args) {
+        java.awt.EventQueue.invokeLater(() -> new FrmSplash().start());
+    }
+
+    static void runRestaurant() {
         MenuController menuCtrl = new MenuController();
         loadInitialData(menuCtrl);
+        try {
+            menuCtrl.loadStoredDrinks();
+        } catch (java.io.IOException e) {
+            System.err.println("No se pudo cargar el catalogo: " + e.getMessage());
+            return;
+        }
         Chef chef = new Chef("Chef Principal");
         Manager manager = new Manager("Administrador");
         Scanner scanner = new Scanner(System.in);
@@ -74,7 +84,7 @@ public class SaborCode {
                     handleChefPanel(chef, restaurantTables, scanner);
                     break;
                 case 4:
-                    running = handleManagerPanel(manager, restaurantTables, scanner);
+                    running = handleManagerPanel(manager, restaurantTables, scanner, menuCtrl);
                     break;
                 default:
                     System.out.println("Opcion no valida.");
@@ -205,7 +215,7 @@ public class SaborCode {
         }
     }
 
-    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner) {
+    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner, MenuController menuCtrl) {
         boolean inManagerPanel = true;
         while (inManagerPanel) {
             System.out.println("\n=== PANEL DE ADMINISTRADOR / MANAGER (" + manager.getName() + ") ===");
@@ -214,8 +224,9 @@ public class SaborCode {
             System.out.println("3. Generar reporte CSV ahora (con fecha y hora)");
             System.out.println("4. Finalizar dia, generar CSV y cerrar programa");
             System.out.println("5. Volver al menu principal");
+            System.out.println("6. Gestionar bebidas (CRUD)");
 
-            int choice = readIntInRange(scanner, "Elija una opcion: ", 1, 5);
+            int choice = readIntInRange(scanner, "Elija una opcion: ", 1, 6);
 
             if (choice == 1) {
                 List<Order> allOrders = manager.collectAllOrders(completedOrdersToday, restaurantTables);
@@ -241,6 +252,8 @@ public class SaborCode {
                 dailyReportExported = true;
                 System.out.println("\nJornada finalizada por el Manager. Cerrando SaborCode...");
                 return false;
+            } else if (choice == 6) {
+                FrmDrink.open(menuCtrl);
             } else {
                 inManagerPanel = false;
             }
@@ -761,9 +774,9 @@ public class SaborCode {
         showDrinks(menuCtrl);
         int drinkId = readIntInRange(
             scanner,
-            "\nQue bebida desea para acompanar su pedido? (Ingrese el ID del 1 al " + menuCtrl.getDrinksMenu().size() + ", o 0 para ninguna): ",
+            "\nQue bebida desea para acompanar su pedido? (Ingrese el ID mostrado, o 0 para ninguna): ",
             0,
-            menuCtrl.getDrinksMenu().size()
+            Integer.MAX_VALUE
         );
 
         if (drinkId > 0) {

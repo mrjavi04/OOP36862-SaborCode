@@ -1,0 +1,285 @@
+package ec.edu.espe.saborcode.view;
+
+import ec.edu.espe.saborcode.controller.MenuController;
+import ec.edu.espe.saborcode.model.Drink;
+import java.awt.EventQueue;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.concurrent.CountDownLatch;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
+public class FrmDrink extends javax.swing.JFrame {
+    private final MenuController menu;
+
+    public FrmDrink() {
+        this(new MenuController());
+    }
+
+    public FrmDrink(MenuController menu) {
+        this.menu = menu;
+        initComponents();
+        setLocationRelativeTo(null);
+        setResizable(false);
+        showAll();
+        tblDrinks.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && tblDrinks.getSelectedRow() >= 0) {
+                int row = tblDrinks.getSelectedRow();
+                txtId.setText(String.valueOf(tblDrinks.getValueAt(row, 0)));
+                txtName.setText(String.valueOf(tblDrinks.getValueAt(row, 1)));
+                txtPrice.setText(String.valueOf(tblDrinks.getValueAt(row, 2)));
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void initComponents() {//GEN-BEGIN:initComponents
+        lblTitle = new javax.swing.JLabel();
+        lblId = new javax.swing.JLabel();
+        txtId = new javax.swing.JTextField();
+        lblPrice = new javax.swing.JLabel();
+        txtPrice = new javax.swing.JTextField();
+        lblName = new javax.swing.JLabel();
+        txtName = new javax.swing.JTextField();
+        btnCreate = new javax.swing.JButton();
+        btnRead = new javax.swing.JButton();
+        btnFind = new javax.swing.JButton();
+        btnUpdate = new javax.swing.JButton();
+        btnDelete = new javax.swing.JButton();
+        scrollDrinks = new javax.swing.JScrollPane();
+        tblDrinks = new javax.swing.JTable();
+        lblStatus = new javax.swing.JLabel();
+        btnClear = new javax.swing.JButton();
+        btnBack = new javax.swing.JButton();
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("SaborCode - Gestión de bebidas");
+        lblTitle.setText("Gestión de bebidas");
+        lblTitle.setFont(new java.awt.Font("SansSerif", 1, 25));
+        lblId.setText("ID");
+        lblPrice.setText("Precio ($)");
+        lblName.setText("Nombre");
+        btnCreate.setText("Crear");
+        btnCreate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCreateActionPerformed(evt);
+            }
+        });
+        btnRead.setText("Mostrar todo");
+        btnRead.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnReadActionPerformed(evt);
+            }
+        });
+        btnFind.setText("Buscar");
+        btnFind.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFindActionPerformed(evt);
+            }
+        });
+        btnUpdate.setText("Actualizar");
+        btnUpdate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnUpdateActionPerformed(evt);
+            }
+        });
+        btnDelete.setText("Eliminar");
+        btnDelete.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeleteActionPerformed(evt);
+            }
+        });
+        tblDrinks.setModel(new javax.swing.table.DefaultTableModel(new Object[][] {}, new String[] {"ID", "Nombre", "Precio"}) {
+            public boolean isCellEditable(int row, int column) { return false; }
+            public Class<?> getColumnClass(int column) { return new Class<?>[] {Integer.class, String.class, Double.class}[column]; }
+        });
+        scrollDrinks.setViewportView(tblDrinks);
+        lblStatus.setText("Seleccione una operación.");
+        btnClear.setText("Limpiar campos");
+        btnClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClearActionPerformed(evt);
+            }
+        });
+        btnBack.setText("Volver");
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup().addGap(24).addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(layout.createSequentialGroup().addComponent(lblId, javax.swing.GroupLayout.PREFERRED_SIZE, 85, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtId, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(lblPrice, javax.swing.GroupLayout.PREFERRED_SIZE, 85, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtPrice, javax.swing.GroupLayout.PREFERRED_SIZE, 226, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGroup(layout.createSequentialGroup().addComponent(lblName, javax.swing.GroupLayout.PREFERRED_SIZE, 85, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtName, javax.swing.GroupLayout.PREFERRED_SIZE, 467, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGroup(layout.createSequentialGroup().addComponent(btnCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnRead, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnFind, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnDelete, javax.swing.GroupLayout.PREFERRED_SIZE, 108, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(scrollDrinks, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(lblStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(layout.createSequentialGroup().addComponent(btnClear, javax.swing.GroupLayout.PREFERRED_SIZE, 276, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 276, javax.swing.GroupLayout.PREFERRED_SIZE))).addGap(24))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup().addGap(24)
+            .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGap(12)
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblId, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtId, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(lblPrice, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtPrice, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(12)
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblName, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtName, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(12)
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(btnCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnRead, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnFind, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnDelete, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(12)
+            .addComponent(scrollDrinks, javax.swing.GroupLayout.PREFERRED_SIZE, 245, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGap(12)
+            .addComponent(lblStatus, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGap(12)
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(btnClear, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)).addGap(24))
+        );
+        pack();
+    }//GEN-END:initComponents
+
+    private void btnCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateActionPerformed
+        change("create");
+    }//GEN-LAST:event_btnCreateActionPerformed
+
+    private void btnReadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReadActionPerformed
+        showAll();
+    }//GEN-LAST:event_btnReadActionPerformed
+
+    private void btnFindActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFindActionPerformed
+        try {
+            find();
+        } catch (Exception ex) {
+            showError(ex);
+        }
+    }//GEN-LAST:event_btnFindActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        change("update");
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+        change("delete");
+    }//GEN-LAST:event_btnDeleteActionPerformed
+
+    private void btnClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearActionPerformed
+        clearFields();
+    }//GEN-LAST:event_btnClearActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    public static void open(MenuController menu) {
+        CountDownLatch closed = new CountDownLatch(1);
+        EventQueue.invokeLater(() -> {
+            FrmDrink form = new FrmDrink(menu);
+            form.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    closed.countDown();
+                }
+            });
+            form.setVisible(true);
+        });
+        try {
+            closed.await();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private int readId() {
+        int id = Integer.parseInt(txtId.getText().trim());
+        if (id <= 0) throw new IllegalArgumentException("El ID debe ser positivo.");
+        return id;
+    }
+
+    private double readPrice() {
+        return Double.parseDouble(txtPrice.getText().trim().replace(',', '.'));
+    }
+
+    private void showAll() {
+        DefaultTableModel model = (DefaultTableModel) tblDrinks.getModel();
+        model.setRowCount(0);
+        for (Drink drink : menu.readAllDrinks()) {
+            model.addRow(new Object[]{drink.getId(), drink.getName(), drink.getPrice()});
+        }
+        lblStatus.setText(model.getRowCount() + " bebidas registradas.");
+    }
+
+    private void find() {
+        Drink drink = menu.findDrink(readId());
+        if (drink == null) {
+            lblStatus.setText("Bebida no encontrada.");
+            txtName.setText("");
+            txtPrice.setText("");
+            return;
+        }
+        txtName.setText(drink.getName());
+        txtPrice.setText(String.valueOf(drink.getPrice()));
+        lblStatus.setText("Bebida encontrada.");
+        for (int i = 0; i < tblDrinks.getRowCount(); i++) {
+            if (drink.getId() == (Integer) tblDrinks.getValueAt(i, 0)) {
+                tblDrinks.setRowSelectionInterval(i, i);
+                break;
+            }
+        }
+    }
+
+    private void change(String operation) {
+        try {
+            int id = readId();
+            boolean ok;
+            switch (operation) {
+                case "create":
+                    ok = menu.createDrink(id, txtName.getText(), readPrice());
+                    break;
+                case "update":
+                    ok = menu.updateDrink(id, txtName.getText(), readPrice());
+                    break;
+                default:
+                    if (JOptionPane.showConfirmDialog(this, "¿Eliminar la bebida " + id + "?", "Confirmar", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+                    ok = menu.deleteDrink(id);
+            }
+            showAll();
+            lblStatus.setText(ok ? "Operación realizada correctamente." : operation.equals("create") ? "El ID ya existe." : "Bebida no encontrada.");
+            if (ok) clearFields();
+        } catch (Exception ex) {
+            showError(ex);
+        }
+    }
+
+    private void clearFields() {
+        tblDrinks.clearSelection();
+        txtId.setText("");
+        txtName.setText("");
+        txtPrice.setText("");
+    }
+
+    private void showError(Exception ex) {
+        String message = ex instanceof NumberFormatException ? "Ingrese un ID entero y un precio numérico válido." : ex.getMessage();
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JLabel lblTitle;
+    private javax.swing.JLabel lblId;
+    private javax.swing.JTextField txtId;
+    private javax.swing.JLabel lblPrice;
+    private javax.swing.JTextField txtPrice;
+    private javax.swing.JLabel lblName;
+    private javax.swing.JTextField txtName;
+    private javax.swing.JButton btnCreate;
+    private javax.swing.JButton btnRead;
+    private javax.swing.JButton btnFind;
+    private javax.swing.JButton btnUpdate;
+    private javax.swing.JButton btnDelete;
+    private javax.swing.JScrollPane scrollDrinks;
+    private javax.swing.JTable tblDrinks;
+    private javax.swing.JLabel lblStatus;
+    private javax.swing.JButton btnClear;
+    private javax.swing.JButton btnBack;
+    // End of variables declaration//GEN-END:variables
+}

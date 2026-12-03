@@ -14,7 +14,6 @@ public class FrmLogin extends javax.swing.JFrame {
         initComponents();
         setLocationRelativeTo(null);
         setResizable(false);
-        configureMode();
         getRootPane().setDefaultButton(btnLogin);
     }
 
@@ -26,13 +25,11 @@ public class FrmLogin extends javax.swing.JFrame {
         txtUser = new javax.swing.JTextField();
         lblPassword = new javax.swing.JLabel();
         txtPassword = new javax.swing.JPasswordField();
-        lblConfirm = new javax.swing.JLabel();
-        txtConfirm = new javax.swing.JPasswordField();
         btnLogin = new javax.swing.JButton();
         btnExit = new javax.swing.JButton();
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setTitle("SaborCode - Acceso");
-        lblTitle.setText("SaborCode");
+        setTitle("SaborCodeV1.1.0 - Acceso");
+        lblTitle.setText("SaborCodeV1.1.0");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 28));
         lblTitle.setHorizontalAlignment(0);
         lblInfo.setText("Iniciar sesión");
@@ -41,8 +38,6 @@ public class FrmLogin extends javax.swing.JFrame {
         txtUser.setColumns(18);
         lblPassword.setText("Contraseña");
         txtPassword.setColumns(18);
-        lblConfirm.setText("Confirmar clave");
-        txtConfirm.setColumns(18);
         btnLogin.setText("Ingresar");
         btnLogin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -64,7 +59,6 @@ public class FrmLogin extends javax.swing.JFrame {
                 .addComponent(lblInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGroup(layout.createSequentialGroup().addComponent(lblUser, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, 242, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGroup(layout.createSequentialGroup().addComponent(lblPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 242, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGroup(layout.createSequentialGroup().addComponent(lblConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 242, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGroup(layout.createSequentialGroup().addComponent(btnLogin, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(btnExit, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE))).addGap(24))
         );
         layout.setVerticalGroup(
@@ -77,8 +71,6 @@ public class FrmLogin extends javax.swing.JFrame {
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblUser, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addGap(12)
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(12)
-            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addGap(12)
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(btnLogin, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnExit, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)).addGap(24))
         );
@@ -93,70 +85,34 @@ public class FrmLogin extends javax.swing.JFrame {
         dispose();
     }//GEN-LAST:event_btnExitActionPerformed
 
-    private boolean configured;
-
-    private void configureMode() {
-        boolean register;
-        try {
-            register = !Manager.credentialsExist();
-            configured = true;
-        } catch (java.io.IOException ex) {
-            configured = false;
-            lblInfo.setText("No se pudo conectar a MongoDB");
-            lblConfirm.setVisible(false);
-            txtConfirm.setVisible(false);
-            btnLogin.setText("Reintentar");
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        lblInfo.setText(register ? "Crear cuenta inicial" : "Iniciar sesión");
-        lblConfirm.setVisible(register);
-        txtConfirm.setVisible(register);
-        btnLogin.setText(register ? "Crear cuenta" : "Ingresar");
-    }
-
     private void submit() {
-        if (!configured) {
-            configureMode();
-            return;
-        }
         String user = txtUser.getText().trim();
         char[] password = txtPassword.getPassword();
-        char[] confirm = txtConfirm.getPassword();
         try {
-            if (!Manager.credentialsExist()) {
-                if (!Arrays.equals(password, confirm)) {
-                    throw new IllegalArgumentException("Las contraseñas no coinciden.");
-                }
-                Manager.register(user, password);
-                JOptionPane.showMessageDialog(this, "Cuenta creada. Ahora inicia sesión.");
-                configureMode();
-            } else if (Manager.authenticate(user, password)) {
+            Manager.Session session = Manager.login(user, password);
+            if (session != null) {
+                FrmMain main = new FrmMain(session);
+                main.setVisible(true);
                 dispose();
-                new Thread(SaborCode::runRestaurant, "SaborCode-console").start();
             } else {
-                JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos.");
+                JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos, o cuenta desactivada.");
             }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         } finally {
             Arrays.fill(password, '\0');
-            Arrays.fill(confirm, '\0');
             txtPassword.setText("");
-            txtConfirm.setText("");
         }
     }
-    
-    // Variables declaration - do not modify//GEN-BEGIN:variables
+
+    //GEN-BEGIN:variables
     private javax.swing.JLabel lblTitle;
     private javax.swing.JLabel lblInfo;
     private javax.swing.JLabel lblUser;
     private javax.swing.JTextField txtUser;
     private javax.swing.JLabel lblPassword;
     private javax.swing.JPasswordField txtPassword;
-    private javax.swing.JLabel lblConfirm;
-    private javax.swing.JPasswordField txtConfirm;
     private javax.swing.JButton btnLogin;
     private javax.swing.JButton btnExit;
-    // End of variables declaration//GEN-END:variables
+    //GEN-END:variables
 }

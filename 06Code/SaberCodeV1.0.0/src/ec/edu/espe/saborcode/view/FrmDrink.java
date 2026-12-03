@@ -2,10 +2,6 @@ package ec.edu.espe.saborcode.view;
 
 import ec.edu.espe.saborcode.controller.MenuController;
 import ec.edu.espe.saborcode.model.Drink;
-import java.awt.EventQueue;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.util.concurrent.CountDownLatch;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
@@ -15,18 +11,24 @@ import javax.swing.table.DefaultTableModel;
  */
 public class FrmDrink extends javax.swing.JFrame {
     private final MenuController menu;
+    private final ec.edu.espe.saborcode.model.Manager.Session session;
 
     public FrmDrink() {
-        this(new MenuController());
+        this(new MenuController(), null);
     }
 
     public FrmDrink(MenuController menu) {
+        this(menu, null);
+    }
+
+    public FrmDrink(MenuController menu, ec.edu.espe.saborcode.model.Manager.Session session) {
+        this.session = session;
         this.menu = menu;
         initComponents();
         setLocationRelativeTo(null);
         setResizable(false);
         try {
-            showAll();
+            if (session != null) showAll();
         } catch (Exception ex) {
             showError(ex);
         }
@@ -60,7 +62,7 @@ public class FrmDrink extends javax.swing.JFrame {
         btnClear = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("SaborCode - Gestión de bebidas");
+        setTitle("SaborCodeV1.1.0 - Gestión de bebidas");
         lblTitle.setText("Gestión de bebidas");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 25));
         lblId.setText("ID");
@@ -183,25 +185,6 @@ public class FrmDrink extends javax.swing.JFrame {
         dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
-    public static void open(MenuController menu) {
-        CountDownLatch closed = new CountDownLatch(1);
-        EventQueue.invokeLater(() -> {
-            FrmDrink form = new FrmDrink(menu);
-            form.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosed(WindowEvent e) {
-                    closed.countDown();
-                }
-            });
-            form.setVisible(true);
-        });
-        try {
-            closed.await();
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
     private int readId() {
         int id = Integer.parseInt(txtId.getText().trim());
         if (id <= 0) throw new IllegalArgumentException("El ID debe ser positivo.");
@@ -213,6 +196,7 @@ public class FrmDrink extends javax.swing.JFrame {
     }
 
     private void showAll() throws java.io.IOException {
+        ec.edu.espe.saborcode.model.Manager.requireAdmin(session);
         java.util.List<Drink> drinks = menu.readAllDrinks();
         DefaultTableModel model = (DefaultTableModel) tblDrinks.getModel();
         model.setRowCount(0);
@@ -223,6 +207,7 @@ public class FrmDrink extends javax.swing.JFrame {
     }
 
     private void find() throws java.io.IOException {
+        ec.edu.espe.saborcode.model.Manager.requireAdmin(session);
         Drink drink = menu.findDrink(readId());
         if (drink == null) {
             lblStatus.setText("Bebida no encontrada.");
@@ -243,6 +228,7 @@ public class FrmDrink extends javax.swing.JFrame {
 
     private void change(String operation) {
         try {
+            ec.edu.espe.saborcode.model.Manager.requireAdmin(session);
             int id = readId();
             boolean ok;
             switch (operation) {
@@ -276,7 +262,7 @@ public class FrmDrink extends javax.swing.JFrame {
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
+    //GEN-BEGIN:variables
     private javax.swing.JLabel lblTitle;
     private javax.swing.JLabel lblId;
     private javax.swing.JTextField txtId;
@@ -294,5 +280,5 @@ public class FrmDrink extends javax.swing.JFrame {
     private javax.swing.JLabel lblStatus;
     private javax.swing.JButton btnClear;
     private javax.swing.JButton btnBack;
-    // End of variables declaration//GEN-END:variables
+    //GEN-END:variables
 }

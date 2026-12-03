@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package ec.edu.espe.saborcode.model;
 
 import com.mongodb.ConnectionString;
@@ -158,9 +154,17 @@ public class FileManager {
         return database().getCollection(name);
     }
 
-    public static Document readAccount() throws IOException {
+    public static Document readAccountById(String id) throws IOException {
         try {
-            return collection("users").find(Filters.eq("_id", "main")).first();
+            return collection("users").find(Filters.eq("_id", id)).first();
+        } catch (MongoException ex) {
+            throw mongoFailure();
+        }
+    }
+
+    public static List<Document> readAccounts() throws IOException {
+        try {
+            return collection("users").find().sort(Sorts.ascending("username")).into(new ArrayList<Document>());
         } catch (MongoException ex) {
             throw mongoFailure();
         }
@@ -171,9 +175,19 @@ public class FileManager {
             collection("users").insertOne(account);
         } catch (MongoWriteException ex) {
             if (ex.getError().getCategory() == ErrorCategory.DUPLICATE_KEY) {
-                throw new IOException("Ya existe una cuenta. Inicie sesion.");
+                throw new IOException("Ya existe ese usuario.");
             }
             throw mongoFailure();
+        } catch (MongoException ex) {
+            throw mongoFailure();
+        }
+    }
+
+    public static void updateAccount(String id, Document fields) throws IOException {
+        try {
+            if (collection("users").updateOne(Filters.eq("_id", id), new Document("$set", fields)).getMatchedCount() != 1) {
+                throw new IOException("No existe ese usuario.");
+            }
         } catch (MongoException ex) {
             throw mongoFailure();
         }

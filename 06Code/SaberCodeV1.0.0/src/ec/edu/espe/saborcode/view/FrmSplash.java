@@ -21,8 +21,8 @@ public class FrmSplash extends javax.swing.JFrame {
         progressBar = new javax.swing.JProgressBar();
         lblLoading = new javax.swing.JLabel();
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setTitle("SaborCode - Bienvenida");
-        lblTitle.setText("Sabor Code Company");
+        setTitle("SaborCodeV1.1.0 - Bienvenida");
+        lblTitle.setText("SaborCodeV1.1.0");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 28));
         lblTitle.setHorizontalAlignment(0);
         lblSubtitle.setText("Sistema de gestión de restaurante");
@@ -73,10 +73,10 @@ public class FrmSplash extends javax.swing.JFrame {
         timer.start();
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
+    //GEN-BEGIN:variables
     private javax.swing.JLabel lblTitle;
     private javax.swing.JLabel lblSubtitle;
     private javax.swing.JProgressBar progressBar;
     private javax.swing.JLabel lblLoading;
-    // End of variables declaration//GEN-END:variables
+    //GEN-END:variables
 }

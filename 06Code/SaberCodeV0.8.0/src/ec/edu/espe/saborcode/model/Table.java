@@ -2,7 +2,7 @@ package ec.edu.espe.saborcode.model;
 
 /**
  *
- * @author Javi
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Table {
     private int tableNumber;

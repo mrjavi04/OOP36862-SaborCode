@@ -3,6 +3,10 @@ package ec.edu.espe.saborcode.model;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
+/**
+ *
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
+ */
 public class OrderTest {
     @Test
     public void testCase1_InitialOrderEmpty() {

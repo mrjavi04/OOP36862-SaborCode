@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  *
- * @author Javi
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class MenuController {
     private List<Dish> menu;
@@ -80,59 +80,53 @@ public class MenuController {
     }
 
     public void loadStoredDrinks() throws IOException {
-        replaceCatalog(FileManager.loadDrinks(getDrinksMenu()));
+        FileManager.initializeCloudDrinks(getDrinksMenu());
+        readAllDrinks();
     }
 
     public boolean createDrink(int id, String name, double price) throws IOException {
         validate(id, name, price);
-        if (findDrink(id) != null) return false;
-        List<Drink> drinks = new ArrayList<>(readAllDrinks());
-        drinks.add(new Drink(id, name.trim(), price));
-        commit(drinks);
-        return true;
+        Drink drink = new Drink(id, name.trim(), price);
+        boolean created = FileManager.insertCloudDrink(drink);
+        if (created) {
+            getDrinksMenu().removeIf(d -> d.getId() == id);
+            getDrinksMenu().add(drink);
+        }
+        return created;
     }
 
-    public List<Drink> readAllDrinks() {
+    public List<Drink> readAllDrinks() throws IOException {
+        replaceCatalog(FileManager.readCloudDrinks());
         return List.copyOf(getDrinksMenu());
     }
 
-    public Drink findDrink(int id) {
-        for (Drink drink : readAllDrinks()) {
-            if (drink.getId() == id) return drink;
-        }
-        return null;
+    public Drink findDrink(int id) throws IOException {
+        return FileManager.findCloudDrink(id);
     }
 
     public boolean updateDrink(int id, String name, double price) throws IOException {
         validate(id, name, price);
-        List<Drink> drinks = new ArrayList<>(readAllDrinks());
-        for (int i = 0; i < drinks.size(); i++) {
-            if (drinks.get(i).getId() == id) {
-                drinks.set(i, new Drink(id, name.trim(), price));
-                commit(drinks);
-                return true;
-            }
+        Drink drink = new Drink(id, name.trim(), price);
+        boolean updated = FileManager.updateCloudDrink(drink);
+        if (updated) {
+            getDrinksMenu().removeIf(d -> d.getId() == id);
+            getDrinksMenu().add(drink);
         }
-        return false;
+        return updated;
     }
 
     public boolean deleteDrink(int id) throws IOException {
-        List<Drink> drinks = new ArrayList<>(readAllDrinks());
-        if (!drinks.removeIf(drink -> drink.getId() == id)) return false;
-        commit(drinks);
-        return true;
+        boolean deleted = FileManager.deleteCloudDrink(id);
+        if (deleted) {
+            getDrinksMenu().removeIf(d -> d.getId() == id);
+        }
+        return deleted;
     }
 
     private void validate(int id, String name, double price) {
         if (id <= 0 || name == null || name.isBlank() || name.chars().anyMatch(Character::isISOControl) || !Double.isFinite(price) || price < 0) {
             throw new IllegalArgumentException("ID, nombre o precio invalido.");
         }
-    }
-
-    private void commit(List<Drink> drinks) throws IOException {
-        FileManager.saveDrinks(drinks);
-        replaceCatalog(drinks);
-        FileManager.saveMenuToJson(this);
     }
 
     private void replaceCatalog(List<Drink> drinks) {

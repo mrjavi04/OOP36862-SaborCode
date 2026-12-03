@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 /**
  *
- * @author USUARIO
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Chef {
     private String name;

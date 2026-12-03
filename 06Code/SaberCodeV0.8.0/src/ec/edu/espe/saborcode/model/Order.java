@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  *
- * @author Javi
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Order {
     private int id;
@@ -15,6 +15,7 @@ public class Order {
     private List<Side> sides;
     private List<ExtraPortion> extraPortions;
     private Tip tip;
+    private boolean paid;
 
     public Order(int id, int tableNumber) {
         this.id = id;
@@ -73,6 +74,9 @@ public class Order {
         double tipAmount = (tip != null) ? tip.calculateTipAmount(subtotal) : 0.0;
         return subtotal + tipAmount;
     }
+
+    public boolean isPaid() { return paid; }
+    public void setPaid(boolean paid) { this.paid = paid; }
 
     public int getId() { return id; }
     public int getTableNumber() { return tableNumber; }

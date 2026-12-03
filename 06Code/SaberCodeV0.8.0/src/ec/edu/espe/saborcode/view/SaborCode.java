@@ -14,52 +14,37 @@ import ec.edu.espe.saborcode.model.Side;
 import ec.edu.espe.saborcode.model.Table;
 import ec.edu.espe.saborcode.model.Tip;
 import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
 import java.util.Scanner;
 /**
  *
- * @author Javi
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class SaborCode {
-
-    private static final List<Order> completedOrdersToday = new ArrayList<>();
-    private static boolean dailyReportExported = false;
 
     public static void main(String[] args) {
         java.awt.EventQueue.invokeLater(() -> new FrmSplash().start());
     }
 
     static void runRestaurant() {
+        try {
+            runConnectedRestaurant();
+        } catch (IOException ex) {
+            System.err.println("Operacion detenida: " + ex.getMessage());
+            System.err.println("Vuelva a iniciar el programa para recuperar los datos confirmados en MongoDB.");
+        }
+    }
+
+    private static void runConnectedRestaurant() throws IOException {
         MenuController menuCtrl = new MenuController();
         loadInitialData(menuCtrl);
-        try {
-            menuCtrl.loadStoredDrinks();
-        } catch (java.io.IOException e) {
-            System.err.println("No se pudo cargar el catalogo: " + e.getMessage());
-            return;
-        }
+        FileManager.loadCloudMenu(menuCtrl);
+        menuCtrl.loadStoredDrinks();
         Chef chef = new Chef("Chef Principal");
         Manager manager = new Manager("Administrador");
         Scanner scanner = new Scanner(System.in);
-
-        FileManager.saveMenuToJson(menuCtrl);
-
-        List<Table> restaurantTables = new ArrayList<>();
-        for (int i = 1; i <= 4; i++) {
-            restaurantTables.add(new Table(i, 4));
-        }
-        restaurantTables.add(new Table(5, 6));
-        restaurantTables.add(new Table(6, 6));
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            if (!dailyReportExported) {
-                List<Order> snapshot = manager.collectAllOrders(completedOrdersToday, restaurantTables);
-                if (!snapshot.isEmpty()) {
-                    manager.generateDailySalesCSV(snapshot);
-                    dailyReportExported = true;
-                }
-            }
-        }));
+        List<Table> restaurantTables = FileManager.loadCloudTables();
 
         System.out.println("=== BIENVENIDO A SABORCODE ===");
 
@@ -69,7 +54,7 @@ public class SaborCode {
             System.out.println("1. Cliente / Mesero (Ocupar mesa y realizar pedido)");
             System.out.println("2. Ver orden de una mesa o pedir la cuenta");
             System.out.println("3. Cocina / Chef (Ver ordenes y liberar mesas)");
-            System.out.println("4. Administrador / Manager (Ventas del dia, CSV y cerrar jornada)");
+            System.out.println("4. Administrador / Manager (Ventas del dia, reportes y cerrar jornada)");
 
             int roleOption = readIntInRange(scanner, "Elija una opcion: ", 1, 4);
 
@@ -94,7 +79,7 @@ public class SaborCode {
         scanner.close();
     }
 
-    private static void handleCustomerFlow(MenuController menuCtrl, List<Table> restaurantTables, Scanner scanner) {
+    private static void handleCustomerFlow(MenuController menuCtrl, List<Table> restaurantTables, Scanner scanner) throws IOException {
         printTablesSummary(restaurantTables);
 
         Table selectedTable = chooseTable(restaurantTables, scanner, true);
@@ -104,8 +89,9 @@ public class SaborCode {
 
         Order currentOrder = selectedTable.getCurrentOrder();
         if (currentOrder == null) {
-            int uniqueOrderId = (int) (System.currentTimeMillis() % 1000000);
+            int uniqueOrderId = FileManager.nextOrderId();
             currentOrder = new Order(uniqueOrderId, selectedTable.getTableNumber());
+            FileManager.createCloudOrder(currentOrder);
             selectedTable.occupyTable(currentOrder);
             System.out.println("\nMesa asignada exitosamente.");
         } else {
@@ -132,7 +118,11 @@ public class SaborCode {
                     showSides(menuCtrl);
                     break;
                 case 2:
-                    processOrderStep(menuCtrl, currentOrder, scanner);
+                    if (currentOrder.isPaid()) {
+                        System.out.println("La cuenta ya fue pagada. Cocina debe liberar la mesa.");
+                    } else {
+                        processOrderStep(menuCtrl, currentOrder, scanner);
+                    }
                     break;
                 case 3:
                     boolean paid = manageOrderAndCheckout(currentOrder, scanner);
@@ -149,7 +139,7 @@ public class SaborCode {
         }
     }
 
-    private static void handleTableOrderAndCheckout(List<Table> restaurantTables, Scanner scanner) {
+    private static void handleTableOrderAndCheckout(List<Table> restaurantTables, Scanner scanner) throws IOException {
         printTablesSummary(restaurantTables);
         Table selectedTable = chooseTable(restaurantTables, scanner, false);
         if (selectedTable == null) {
@@ -164,7 +154,7 @@ public class SaborCode {
         manageOrderAndCheckout(selectedTable.getCurrentOrder(), scanner);
     }
 
-    private static void handleChefPanel(Chef chef, List<Table> restaurantTables, Scanner scanner) {
+    private static void handleChefPanel(Chef chef, List<Table> restaurantTables, Scanner scanner) throws IOException {
         boolean inChefPanel = true;
         while (inChefPanel) {
             System.out.println("\n=== PANEL DE COCINA / CHEF (" + chef.getName() + ") ===");
@@ -203,6 +193,10 @@ public class SaborCode {
                 );
 
                 if (tableNum > 0) {
+                    Table target = restaurantTables.get(tableNum - 1);
+                    if (target.getCurrentOrder() != null) {
+                        FileManager.releaseCloudOrder(target.getCurrentOrder());
+                    }
                     if (chef.releaseTableByNumber(restaurantTables, tableNum)) {
                         System.out.println("-> Se quito el estado ocupado de la Mesa " + tableNum + ". Ahora esta Libre.");
                     } else {
@@ -215,21 +209,21 @@ public class SaborCode {
         }
     }
 
-    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner, MenuController menuCtrl) {
+    private static boolean handleManagerPanel(Manager manager, List<Table> restaurantTables, Scanner scanner, MenuController menuCtrl) throws IOException {
         boolean inManagerPanel = true;
         while (inManagerPanel) {
             System.out.println("\n=== PANEL DE ADMINISTRADOR / MANAGER (" + manager.getName() + ") ===");
             System.out.println("1. Ver resumen de ventas registradas hoy");
             System.out.println("2. Ver estado de todas las mesas");
-            System.out.println("3. Generar reporte CSV ahora (con fecha y hora)");
-            System.out.println("4. Finalizar dia, generar CSV y cerrar programa");
+            System.out.println("3. Guardar reporte de ventas en MongoDB");
+            System.out.println("4. Finalizar dia, guardar reporte y cerrar programa");
             System.out.println("5. Volver al menu principal");
             System.out.println("6. Gestionar bebidas (CRUD)");
 
             int choice = readIntInRange(scanner, "Elija una opcion: ", 1, 6);
 
             if (choice == 1) {
-                List<Order> allOrders = manager.collectAllOrders(completedOrdersToday, restaurantTables);
+                List<Order> allOrders = FileManager.readPaidOrdersToday();
                 if (allOrders.isEmpty()) {
                     System.out.println("-> Aun no hay ordenes registradas hoy.");
                 } else {
@@ -243,13 +237,13 @@ public class SaborCode {
             } else if (choice == 2) {
                 printTablesSummary(restaurantTables);
             } else if (choice == 3) {
-                List<Order> allOrders = manager.collectAllOrders(completedOrdersToday, restaurantTables);
-                manager.generateDailySalesCSV(allOrders);
-                dailyReportExported = true;
+                List<Order> allOrders = FileManager.readPaidOrdersToday();
+                String reportId = manager.generateDailySalesReport(allOrders);
+                System.out.println("Reporte guardado en MongoDB: " + reportId);
             } else if (choice == 4) {
-                List<Order> allOrders = manager.collectAllOrders(completedOrdersToday, restaurantTables);
-                manager.generateDailySalesCSV(allOrders);
-                dailyReportExported = true;
+                List<Order> allOrders = FileManager.readPaidOrdersToday();
+                String reportId = manager.generateDailySalesReport(allOrders);
+                System.out.println("Reporte guardado en MongoDB: " + reportId);
                 System.out.println("\nJornada finalizada por el Manager. Cerrando SaborCode...");
                 return false;
             } else if (choice == 6) {
@@ -328,7 +322,12 @@ public class SaborCode {
         }
     }
 
-    private static boolean manageOrderAndCheckout(Order currentOrder, Scanner scanner) {
+    private static boolean manageOrderAndCheckout(Order currentOrder, Scanner scanner) throws IOException {
+        if (currentOrder.isPaid()) {
+            printSingleOrderDetail(currentOrder);
+            System.out.println("Esta cuenta ya fue pagada.");
+            return true;
+        }
         while (true) {
             System.out.println("\n--- RESUMEN DE SU ORDEN (MESA " + currentOrder.getTableNumber() + ") ---");
             boolean isEmpty = currentOrder.getDetails().isEmpty()
@@ -369,22 +368,18 @@ public class SaborCode {
             );
 
             currentOrder.setTip(new Tip(tipPercentage));
+            FileManager.payCloudOrder(currentOrder);
 
             double tipAmount = currentOrder.getTip().calculateTipAmount(subtotal);
             System.out.println("Propina (" + tipPercentage + "%): $" + String.format("%.2f", tipAmount));
             System.out.println("TOTAL A PAGAR: $" + String.format("%.2f", currentOrder.calculateTotal()));
-
-            if (!completedOrdersToday.contains(currentOrder)) {
-                completedOrdersToday.add(currentOrder);
-            }
-            dailyReportExported = false;
 
             System.out.println("\n-> Cuenta registrada en las ventas del dia. (Cocina puede liberar la mesa cuando este lista)");
             return true;
         }
     }
 
-    private static void removeItemFromOrder(Order currentOrder, Scanner scanner) {
+    private static void removeItemFromOrder(Order currentOrder, Scanner scanner) throws IOException {
         System.out.println("\nQue tipo de item desea eliminar?");
         System.out.println("1. Platillo (" + currentOrder.getDetails().size() + ")");
         System.out.println("2. Porcion extra (" + currentOrder.getExtraPortions().size() + ")");
@@ -408,6 +403,7 @@ public class SaborCode {
             int idx = readIntInRange(scanner, "Ingrese el numero del platillo a eliminar (0 para cancelar): ", 0, currentOrder.getDetails().size());
             if (idx > 0) {
                 OrderDetail removed = currentOrder.getDetails().remove(idx - 1);
+                FileManager.saveCloudOrder(currentOrder);
                 System.out.println("-> Eliminado: " + removed.getDish().getName());
             }
         } else if (category == 2) {
@@ -421,6 +417,7 @@ public class SaborCode {
             int idx = readIntInRange(scanner, "Ingrese el numero de la porcion extra a eliminar (0 para cancelar): ", 0, currentOrder.getExtraPortions().size());
             if (idx > 0) {
                 ExtraPortion removed = currentOrder.getExtraPortions().remove(idx - 1);
+                FileManager.saveCloudOrder(currentOrder);
                 System.out.println("-> Eliminada: " + removed.getName());
             }
         } else if (category == 3) {
@@ -434,6 +431,7 @@ public class SaborCode {
             int idx = readIntInRange(scanner, "Ingrese el numero de la bebida a eliminar (0 para cancelar): ", 0, currentOrder.getDrinks().size());
             if (idx > 0) {
                 Drink removed = currentOrder.getDrinks().remove(idx - 1);
+                FileManager.saveCloudOrder(currentOrder);
                 System.out.println("-> Eliminada: " + removed.getName());
             }
         } else if (category == 4) {
@@ -447,12 +445,13 @@ public class SaborCode {
             int idx = readIntInRange(scanner, "Ingrese el numero del acompanamiento a eliminar (0 para cancelar): ", 0, currentOrder.getSides().size());
             if (idx > 0) {
                 Side removed = currentOrder.getSides().remove(idx - 1);
+                FileManager.saveCloudOrder(currentOrder);
                 System.out.println("-> Eliminado: " + removed.getName());
             }
         }
     }
 
-    private static void processOrderStep(MenuController menuCtrl, Order currentOrder, Scanner scanner) {
+    private static void processOrderStep(MenuController menuCtrl, Order currentOrder, Scanner scanner) throws IOException {
         int step = 1;
         Dish chosenDish = null;
         int quantity = 1;
@@ -504,6 +503,7 @@ public class SaborCode {
                     step = 2;
                 } else {
                     currentOrder.addDetail(newDetail);
+                    FileManager.saveCloudOrder(currentOrder);
                     System.out.println("-> " + quantity + "x " + chosenDish.getName() + " agregado(s) a su orden!");
                     step = 3;
                 }
@@ -517,6 +517,7 @@ public class SaborCode {
 
                 if (action == 2) {
                     currentOrder.getDetails().remove(newDetail);
+                    FileManager.saveCloudOrder(currentOrder);
                     System.out.println("-> Se quito el plato anterior para volver a configurarlo.");
                     step = 2;
                 } else {
@@ -729,7 +730,7 @@ public class SaborCode {
         return String.join(", ", removedList);
     }
 
-    private static void addExtrasDrinksAndSides(MenuController menuCtrl, Order currentOrder, Scanner scanner) {
+    private static void addExtrasDrinksAndSides(MenuController menuCtrl, Order currentOrder, Scanner scanner) throws IOException {
         showExtraPortions(menuCtrl);
         int extraId = -1;
         while (extraId != 0) {
@@ -764,6 +765,7 @@ public class SaborCode {
 
                     ExtraPortion orderedExtra = new ExtraPortion(chosenExtra, extraQty, selectedExtraPieces);
                     currentOrder.addExtraPortion(orderedExtra);
+                    FileManager.saveCloudOrder(currentOrder);
                     System.out.println("-> " + extraQty + "x Porcion extra de " + chosenExtra.getName() + " agregada(s) a su orden!");
                 } else {
                     System.out.println("-> Porcion extra no encontrada.");
@@ -771,6 +773,12 @@ public class SaborCode {
             }
         }
 
+        try {
+            menuCtrl.readAllDrinks();
+        } catch (java.io.IOException ex) {
+            System.err.println("No se pudo consultar el catalogo de bebidas. Se omitira la bebida en este pedido.");
+            return;
+        }
         showDrinks(menuCtrl);
         int drinkId = readIntInRange(
             scanner,
@@ -798,6 +806,7 @@ public class SaborCode {
 
                 Drink orderedDrink = new Drink(chosenDrink, drinkQty);
                 currentOrder.addDrink(orderedDrink);
+                FileManager.saveCloudOrder(currentOrder);
                 System.out.println("-> " + drinkQty + "x " + chosenDrink.getName() + " agregada(s) a su orden!");
             } else {
                 System.out.println("-> Bebida no encontrada, se omitio la bebida.");

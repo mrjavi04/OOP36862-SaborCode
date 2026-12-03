@@ -4,6 +4,10 @@ import ec.edu.espe.saborcode.model.Manager;
 import java.util.Arrays;
 import javax.swing.JOptionPane;
 
+/**
+ *
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
+ */
 public class FrmLogin extends javax.swing.JFrame {
 
     public FrmLogin() {
@@ -89,8 +93,22 @@ public class FrmLogin extends javax.swing.JFrame {
         dispose();
     }//GEN-LAST:event_btnExitActionPerformed
 
+    private boolean configured;
+
     private void configureMode() {
-        boolean register = !Manager.credentialsExist();
+        boolean register;
+        try {
+            register = !Manager.credentialsExist();
+            configured = true;
+        } catch (java.io.IOException ex) {
+            configured = false;
+            lblInfo.setText("No se pudo conectar a MongoDB");
+            lblConfirm.setVisible(false);
+            txtConfirm.setVisible(false);
+            btnLogin.setText("Reintentar");
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         lblInfo.setText(register ? "Crear cuenta inicial" : "Iniciar sesión");
         lblConfirm.setVisible(register);
         txtConfirm.setVisible(register);
@@ -98,6 +116,10 @@ public class FrmLogin extends javax.swing.JFrame {
     }
 
     private void submit() {
+        if (!configured) {
+            configureMode();
+            return;
+        }
         String user = txtUser.getText().trim();
         char[] password = txtPassword.getPassword();
         char[] confirm = txtConfirm.getPassword();

@@ -9,6 +9,10 @@ import java.util.concurrent.CountDownLatch;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
+/**
+ *
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
+ */
 public class FrmDrink extends javax.swing.JFrame {
     private final MenuController menu;
 
@@ -21,7 +25,11 @@ public class FrmDrink extends javax.swing.JFrame {
         initComponents();
         setLocationRelativeTo(null);
         setResizable(false);
-        showAll();
+        try {
+            showAll();
+        } catch (Exception ex) {
+            showError(ex);
+        }
         tblDrinks.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tblDrinks.getSelectedRow() >= 0) {
                 int row = tblDrinks.getSelectedRow();
@@ -144,7 +152,11 @@ public class FrmDrink extends javax.swing.JFrame {
     }//GEN-LAST:event_btnCreateActionPerformed
 
     private void btnReadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReadActionPerformed
-        showAll();
+        try {
+            showAll();
+        } catch (Exception ex) {
+            showError(ex);
+        }
     }//GEN-LAST:event_btnReadActionPerformed
 
     private void btnFindActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFindActionPerformed
@@ -200,16 +212,17 @@ public class FrmDrink extends javax.swing.JFrame {
         return Double.parseDouble(txtPrice.getText().trim().replace(',', '.'));
     }
 
-    private void showAll() {
+    private void showAll() throws java.io.IOException {
+        java.util.List<Drink> drinks = menu.readAllDrinks();
         DefaultTableModel model = (DefaultTableModel) tblDrinks.getModel();
         model.setRowCount(0);
-        for (Drink drink : menu.readAllDrinks()) {
+        for (Drink drink : drinks) {
             model.addRow(new Object[]{drink.getId(), drink.getName(), drink.getPrice()});
         }
         lblStatus.setText(model.getRowCount() + " bebidas registradas.");
     }
 
-    private void find() {
+    private void find() throws java.io.IOException {
         Drink drink = menu.findDrink(readId());
         if (drink == null) {
             lblStatus.setText("Bebida no encontrada.");

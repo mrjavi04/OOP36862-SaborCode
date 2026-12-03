@@ -2,20 +2,18 @@
 package ec.edu.espe.saborcode.model;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.Properties;
+import org.bson.Document;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.util.ArrayList;
 import java.util.List;
 /**
  *
- * @author USUARIO
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Manager {
     private String name;
@@ -35,7 +33,7 @@ public class Manager {
         }
         if (restaurantTables != null) {
             for (Table t : restaurantTables) {
-                if (t.getCurrentOrder() != null && !combined.contains(t.getCurrentOrder())) {
+                if (t.getCurrentOrder() != null && combined.stream().noneMatch(o -> o.getId() == t.getCurrentOrder().getId())) {
                     combined.add(t.getCurrentOrder());
                 }
             }
@@ -65,15 +63,14 @@ public class Manager {
         return sum;
     }
 
-    public String generateDailySalesCSV(List<Order> orders) {
-        return FileManager.exportDailySalesToCSV(orders);
+    public String generateDailySalesReport(List<Order> orders) throws IOException {
+        return FileManager.saveSalesReport(orders);
     }
 
-    private static final Path CREDENTIALS_PATH = Path.of("credentials.properties");
     private static final int ITERATIONS = 600000;
 
-    public static boolean credentialsExist() {
-        return Files.exists(CREDENTIALS_PATH);
+    public static boolean credentialsExist() throws IOException {
+        return FileManager.readAccount() != null;
     }
 
     public static void register(String username, char[] password) throws IOException, GeneralSecurityException {
@@ -82,24 +79,23 @@ public class Manager {
         }
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
-        Properties data = new Properties();
-        data.setProperty("username", username);
-        data.setProperty("salt", Base64.getEncoder().encodeToString(salt));
-        data.setProperty("hash", Base64.getEncoder().encodeToString(hash(password, salt)));
-        try (var out = Files.newOutputStream(CREDENTIALS_PATH, java.nio.file.StandardOpenOption.CREATE_NEW)) {
-            data.store(out, null);
-        }
+        Document account = new Document("_id", "main").append("username", username)
+                .append("algorithm", "PBKDF2WithHmacSHA256").append("iterations", ITERATIONS)
+                .append("salt", Base64.getEncoder().encodeToString(salt))
+                .append("hash", Base64.getEncoder().encodeToString(hash(password, salt)));
+        FileManager.insertAccount(account);
     }
 
     public static boolean authenticate(String username, char[] password) throws IOException, GeneralSecurityException {
-        Properties data = new Properties();
-        try (var in = Files.newInputStream(CREDENTIALS_PATH)) {
-            data.load(in);
+        Document data = FileManager.readAccount();
+        if (data == null) return false;
+        byte[] salt = Base64.getDecoder().decode(data.getString("salt"));
+        byte[] expected = Base64.getDecoder().decode(data.getString("hash"));
+        if (!"PBKDF2WithHmacSHA256".equals(data.getString("algorithm")) || !Integer.valueOf(ITERATIONS).equals(data.getInteger("iterations"))) {
+            throw new IOException("Configuracion de credenciales no compatible.");
         }
-        byte[] salt = Base64.getDecoder().decode(data.getProperty("salt"));
-        byte[] expected = Base64.getDecoder().decode(data.getProperty("hash"));
         boolean matches = MessageDigest.isEqual(expected, hash(password, salt));
-        return username.equals(data.getProperty("username")) && matches;
+        return username.equals(data.getString("username")) && matches;
     }
 
     private static byte[] hash(char[] password, byte[] salt) throws GeneralSecurityException {

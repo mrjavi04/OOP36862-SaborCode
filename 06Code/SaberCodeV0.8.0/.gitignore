@@ -1,0 +1,8 @@
+credentials.properties
+drinks.properties
+nbproject/private/
+build/
+dist/
+menu_saborcode.json
+reporte_ventas_*.csv
+.env

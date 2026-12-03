@@ -2,6 +2,10 @@ package ec.edu.espe.saborcode.view;
 
 import javax.swing.Timer;
 
+/**
+ *
+ * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
+ */
 public class FrmSplash extends javax.swing.JFrame {
 
     public FrmSplash() {

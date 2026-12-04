@@ -27,9 +27,10 @@ public class FrmLogin extends javax.swing.JFrame {
         txtPassword = new javax.swing.JPasswordField();
         btnLogin = new javax.swing.JButton();
         btnExit = new javax.swing.JButton();
+        btnCustomer = new javax.swing.JButton();
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setTitle("SaborCodeV1.1.0 - Acceso");
-        lblTitle.setText("SaborCodeV1.1.0");
+        setTitle("SaborCodeV1.2.0 - Acceso");
+        lblTitle.setText("SaborCodeV1.2.0");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 28));
         lblTitle.setHorizontalAlignment(0);
         lblInfo.setText("Iniciar sesión");
@@ -50,11 +51,14 @@ public class FrmLogin extends javax.swing.JFrame {
                 btnExitActionPerformed(evt);
             }
         });
+        btnCustomer.setText("Ingresar como comensal");
+        btnCustomer.addActionListener(new java.awt.event.ActionListener() { public void actionPerformed(java.awt.event.ActionEvent evt) { btnCustomerActionPerformed(evt); } });
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup().addGap(24).addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addComponent(btnCustomer, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(lblInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGroup(layout.createSequentialGroup().addComponent(lblUser, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(8).addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, 242, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -72,7 +76,7 @@ public class FrmLogin extends javax.swing.JFrame {
             .addGap(12)
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(lblPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
             .addGap(12)
-            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(btnLogin, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnExit, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)).addGap(24))
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING).addComponent(btnLogin, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(btnExit, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)).addGap(10).addComponent(btnCustomer, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE).addGap(24))
         );
         pack();
     }//GEN-END:initComponents
@@ -84,6 +88,27 @@ public class FrmLogin extends javax.swing.JFrame {
     private void btnExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExitActionPerformed
         dispose();
     }//GEN-LAST:event_btnExitActionPerformed
+
+    private void btnCustomerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCustomerActionPerformed
+        try {
+            java.util.List<ec.edu.espe.saborcode.model.Table> tables=ec.edu.espe.saborcode.dao.RestaurantDAO.loadCloudTables();
+            javax.swing.JPanel panel=new javax.swing.JPanel(new java.awt.GridLayout(0,3,8,8));
+            javax.swing.JDialog dialog=new javax.swing.JDialog(this,"Seleccione su mesa",true);
+            for(var table:tables){
+                boolean free=table.getCurrentOrder()==null;
+                javax.swing.JButton button=new javax.swing.JButton("Mesa "+table.getTableNumber()+(free?" - Libre":" - "+table.getStatus()));
+                button.setEnabled(free);
+                button.addActionListener(e->{
+                    if(JOptionPane.showConfirmDialog(dialog,"¿Está sentado en la mesa "+table.getTableNumber()+"?","Confirmar mesa",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
+                    try{Manager.Session session=Manager.loginDiner(table.getTableNumber());dialog.dispose();new FrmMain(session).setVisible(true);dispose();}
+                    catch(Exception ex){JOptionPane.showMessageDialog(dialog,ec.edu.espe.saborcode.util.UiMessages.error(ex),"Mesa no disponible",JOptionPane.WARNING_MESSAGE);dialog.dispose();}
+                });panel.add(button);
+            }
+            if(tables.isEmpty())panel.add(new javax.swing.JLabel("No hay mesas disponibles."));
+            javax.swing.JScrollPane scroll=new javax.swing.JScrollPane(panel);scroll.setPreferredSize(new java.awt.Dimension(600,Math.min(400,Math.max(120,((tables.size()+2)/3)*48))));
+            dialog.add(scroll,java.awt.BorderLayout.CENTER);javax.swing.JButton refresh=new javax.swing.JButton("Actualizar mesas");refresh.addActionListener(e->{dialog.dispose();javax.swing.SwingUtilities.invokeLater(()->btnCustomerActionPerformed(null));});dialog.add(refresh,java.awt.BorderLayout.SOUTH);dialog.pack();dialog.setLocationRelativeTo(this);dialog.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);dialog.setVisible(true);
+        }catch(Exception ex){JOptionPane.showMessageDialog(this,ec.edu.espe.saborcode.util.UiMessages.error(ex),"Acceso comensal",JOptionPane.ERROR_MESSAGE);}
+    }//GEN-LAST:event_btnCustomerActionPerformed
 
     private void submit() {
         String user = txtUser.getText().trim();
@@ -98,7 +123,7 @@ public class FrmLogin extends javax.swing.JFrame {
                 JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos, o cuenta desactivada.");
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ec.edu.espe.saborcode.util.UiMessages.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         } finally {
             Arrays.fill(password, '\0');
             txtPassword.setText("");
@@ -114,5 +139,6 @@ public class FrmLogin extends javax.swing.JFrame {
     private javax.swing.JPasswordField txtPassword;
     private javax.swing.JButton btnLogin;
     private javax.swing.JButton btnExit;
+    private javax.swing.JButton btnCustomer;
     //GEN-END:variables
 }

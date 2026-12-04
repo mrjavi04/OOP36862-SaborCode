@@ -1,3 +1,3 @@
 Manifest-Version: 1.0
-X-COMMENT: Main-Class will be added automatically by build
+Class-Path: lib/mongodb-driver-sync-5.5.1.jar lib/mongodb-driver-core-5.5.1.jar lib/bson-5.5.1.jar lib/bson-record-codec-5.5.1.jar
 

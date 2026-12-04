@@ -62,7 +62,7 @@ public class FrmDrink extends javax.swing.JFrame {
         btnClear = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("SaborCodeV1.1.0 - Gestión de bebidas");
+        setTitle("SaborCodeV1.2.0 - Gestión de bebidas");
         lblTitle.setText("Gestión de bebidas");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 25));
         lblId.setText("ID");
@@ -233,14 +233,14 @@ public class FrmDrink extends javax.swing.JFrame {
             boolean ok;
             switch (operation) {
                 case "create":
-                    ok = menu.createDrink(id, txtName.getText(), readPrice());
+                    ec.edu.espe.saborcode.service.CatalogService.save(session,"drinks",id,txtName.getText(),readPrice(),"",0,true); ok=true;
                     break;
                 case "update":
-                    ok = menu.updateDrink(id, txtName.getText(), readPrice());
+                    ec.edu.espe.saborcode.service.CatalogService.save(session,"drinks",id,txtName.getText(),readPrice(),"",0,false); ok=true;
                     break;
                 default:
                     if (JOptionPane.showConfirmDialog(this, "¿Eliminar la bebida " + id + "?", "Confirmar", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-                    ok = menu.deleteDrink(id);
+                    ec.edu.espe.saborcode.service.CatalogService.deleteProduct(session,"drinks",id); ok=true;
             }
             showAll();
             lblStatus.setText(ok ? "Operación realizada correctamente." : operation.equals("create") ? "El ID ya existe." : "Bebida no encontrada.");
@@ -258,7 +258,7 @@ public class FrmDrink extends javax.swing.JFrame {
     }
 
     private void showError(Exception ex) {
-        String message = ex instanceof NumberFormatException ? "Ingrese un ID entero y un precio numérico válido." : ex.getMessage();
+        String message = ex instanceof NumberFormatException ? "Ingrese un ID entero y un precio numérico válido." : ec.edu.espe.saborcode.util.UiMessages.error(ex);
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 

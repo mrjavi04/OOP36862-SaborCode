@@ -5,7 +5,7 @@ import ec.edu.espe.saborcode.model.ChickenPiece;
 import ec.edu.espe.saborcode.model.Dish;
 import ec.edu.espe.saborcode.model.Drink;
 import ec.edu.espe.saborcode.model.ExtraPortion;
-import ec.edu.espe.saborcode.model.FileManager;
+import ec.edu.espe.saborcode.dao.RestaurantDAO;
 import ec.edu.espe.saborcode.model.Side;
 import java.io.IOException;
 
@@ -24,7 +24,7 @@ public class SaborCode {
             }
             return;
         }
-        java.awt.EventQueue.invokeLater(() -> new FrmSplash().start());
+        java.awt.EventQueue.invokeLater(() -> {ec.edu.espe.saborcode.util.UiMessages.spanish();new FrmSplash().start();});
     }
 
     private static void prepareAdmin(String username) {
@@ -52,7 +52,7 @@ public class SaborCode {
     static MenuController loadMenu() throws IOException {
         MenuController menuCtrl = new MenuController();
         loadInitialData(menuCtrl);
-        FileManager.loadCloudMenu(menuCtrl);
+        RestaurantDAO.loadCloudMenu(menuCtrl);
         menuCtrl.loadStoredDrinks();
         return menuCtrl;
     }

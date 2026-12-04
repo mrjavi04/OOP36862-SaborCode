@@ -1,7 +1,14 @@
 package ec.edu.espe.saborcode.view;
+import ec.edu.espe.saborcode.dao.RestaurantDAO;
 
 import ec.edu.espe.saborcode.controller.MenuController;
+import ec.edu.espe.saborcode.controller.OrderController;
 import ec.edu.espe.saborcode.model.*;
+import ec.edu.espe.saborcode.service.*;
+import org.bson.Document;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.io.IOException;
@@ -17,7 +24,10 @@ import javax.swing.*;
 public class FrmMain extends javax.swing.JFrame {
     private final String username;
     private final Manager.Session session;
+    private final OrderController orderController;
     private FrmUsers usersForm;
+    private final List<FrmOperations> operationForms = new ArrayList<>();
+    private List<UnitSelection> configuredUnits = new ArrayList<>();
     private FrmDrink drinksForm;
 
     public FrmMain() {
@@ -26,27 +36,89 @@ public class FrmMain extends javax.swing.JFrame {
 
     public FrmMain(Manager.Session session) {
         this.session = session;
+        this.orderController = new OrderController(session);
         this.username = session == null ? "Sin sesión" : session.getUsername();
         initComponents();
         lblSession.setText("Sesión: " + username + (session == null ? "" : " | " + session.getRole()) + " | MongoDB Atlas");
-        mnuAdmin.setVisible(session != null && Manager.ADMIN.equals(session.getRole()));
-        mnuTables.setEnabled(session != null);
-        mnuOrders.setEnabled(session != null);
-        mnuKitchen.setEnabled(session != null);
+        applyPermissions();
+        if(session!=null&&session.getCustomerOrder()!=null)installDinerActions();
         setLocationRelativeTo(null);
         setMinimumSize(new Dimension(660, 440));
-        if (session != null) runAction(() -> { catalog(); return refreshTables(); });
+        if (session != null) runAction(Permission.MENU, () -> { catalog(); return allowed(Permission.TABLE_VIEW) ? refreshTables() : showCatalog(); });
     }
 
-    private void runAction(java.util.concurrent.Callable<Void> action) {
+    private void installDinerActions(){
+        java.awt.Container old=getContentPane();JPanel panel=new JPanel(new java.awt.BorderLayout());JPanel buttons=new JPanel(new GridLayout(2,4,5,5));
+        String[] labels={"Ver menú","Pedir plato","Pedir bebida","Pedir extra","Pedir acompañamiento","Mi cuenta","Solicitar cuenta","Llamar al mesero"};
+        java.awt.event.ActionListener[] actions={e->itmCatalog.doClick(),e->itmAddDish.doClick(),e->itmAddDrink.doClick(),e->itmAddExtra.doClick(),e->itmAddSide.doClick(),e->itmViewOrder.doClick(),e->runAction(Permission.CALL_CREATE,()->{Order o=chooseOrder("Solicitar cuenta",true);orderController.call(o.getId(),"Solicitar cuenta");display("Atención","Solicitud de cuenta enviada.");return null;}),e->itmCall.doClick()};
+        for(int i=0;i<labels.length;i++){JButton b=new JButton(labels[i]);b.addActionListener(actions[i]);buttons.add(b);}
+        buttons.setBorder(BorderFactory.createEmptyBorder(10,12,0,12));setContentPane(panel);panel.add(buttons,java.awt.BorderLayout.NORTH);panel.add(old,java.awt.BorderLayout.CENTER);pack();
+    }
+    private boolean allowed(Permission p) { return AuthorizationService.has(session,p); }
+    private void applyPermissions() {
+        itmTables.setEnabled(allowed(Permission.TABLE_VIEW));
+        itmOpenTable.setEnabled(allowed(Permission.TABLE_MANAGE));
+        itmCatalog.setEnabled(allowed(Permission.MENU));
+        itmAddDish.setEnabled(allowed(Permission.ORDER_ADD));
+        itmAddExtra.setEnabled(allowed(Permission.ORDER_ADD));
+        itmAddDrink.setEnabled(allowed(Permission.ORDER_ADD));
+        itmAddSide.setEnabled(allowed(Permission.ORDER_ADD));
+        itmViewOrder.setEnabled(allowed(Permission.ORDER_VIEW));
+        itmRemove.setEnabled(allowed(Permission.ORDER_CANCEL));
+        itmPay.setEnabled(allowed(Permission.PAY));
+        itmKitchenOrders.setEnabled(allowed(Permission.KITCHEN_VIEW));
+        itmRelease.setEnabled(allowed(Permission.TABLE_MANAGE));
+        itmDrinks.setEnabled(allowed(Permission.PRODUCTS));
+        itmDishes.setEnabled(allowed(Permission.PRODUCTS));
+        itmPieces.setEnabled(allowed(Permission.PRODUCTS));
+        itmExtras.setEnabled(allowed(Permission.PRODUCTS));
+        itmSides.setEnabled(allowed(Permission.PRODUCTS));
+        itmTableCrud.setEnabled(allowed(Permission.TABLE_CATALOG));
+
+        itmUsers.setEnabled(allowed(Permission.USERS));
+        itmSales.setEnabled(allowed(Permission.SALES));
+        itmReport.setEnabled(allowed(Permission.INVENTORY_VIEW));
+        itmEndDay.setEnabled(allowed(Permission.SALES));
+        itmMyCalls.setEnabled(allowed(Permission.CALL_CREATE));
+        itmInventory.setEnabled(allowed(Permission.INVENTORY_VIEW));
+        itmRecipes.setEnabled(allowed(Permission.INVENTORY_EDIT));
+        itmInventorySetup.setEnabled(allowed(Permission.INVENTORY_EDIT));
+        itmMovements.setEnabled(allowed(Permission.INVENTORY_EDIT));
+        itmCall.setEnabled(allowed(Permission.CALL_CREATE));
+        itmAttend.setEnabled(allowed(Permission.CALL_ATTEND));
+        itmSystemInfo.setEnabled(allowed(Permission.SYSTEM));
+        for(JMenu menu:List.of(mnuTables,mnuOrders,mnuKitchen,mnuInventory,mnuAttention,mnuAdmin,mnuProducts)) {
+            boolean enabled=false;
+            for(int i=0;i<menu.getItemCount();i++) if(menu.getItem(i)!=null && menu.getItem(i).isEnabled()) enabled=true;
+            menu.setEnabled(enabled);
+        }
+    }
+    private List<UnitSelection> plainUnits(int qty) { return java.util.Collections.nCopies(qty,new UnitSelection("",List.of(),Map.of())); }
+    private Void showOperations(String mode) throws IOException {
+        FrmOperations form=new FrmOperations(session,mode); operationForms.add(form); form.setLocationRelativeTo(this);form.setVisible(true);return null;
+    }
+    private Void setupInventory() throws IOException {
+        if(confirm("Crear recetas sugeridas de una porción y existencias iniciales de cero? No sobrescribe datos existentes.")) {InventoryService.setup(session,catalog());display("Inventario configurado","Revise las recetas y reabastezca las existencias antes de registrar pedidos.");}return null;
+    }
+    private Void tableCode() throws IOException {return refreshTables();}
+    private Void callWaiter() throws IOException {
+        Order order=chooseOrder("Solicitar atención",true);
+        String reason=choose("Llamar al mesero","Motivo:",List.of("Tomar pedido","Solicitar cuenta","Consultar sobre el menú","Solicitar servicio adicional","Otra solicitud"),x->x);
+        orderController.call(order.getId(),reason);display("Atención","Solicitud enviada a los meseros de la mesa "+order.getTableNumber());return null;
+    }
+    private Void myCalls() throws IOException {StringBuilder b=new StringBuilder();for(Document d:orderController.calls()){String reason=d.getString("reason");String state=switch(java.util.Objects.toString(d.getString("state"),"")){case "PENDING"->"Pendiente";case "ATTENDING"->"En atención";case "DONE"->"Atendida";default->"Sin estado";};b.append("Consultar disponibilidad".equals(reason)?"Consultar sobre el menú":reason).append(" | ").append(state).append(" | ").append(ec.edu.espe.saborcode.util.DateUtil.format(d.get("createdAt"))).append("\n");}display("Mis solicitudes",b.isEmpty()?"No tiene solicitudes registradas.":b.toString());return null;}
+    private Void systemInfo() throws IOException {display("Diagnóstico","Versión: SaborCodeV1.2.0\nBase: SaborCode\nJava: "+System.getProperty("java.version")+"\nSesión: "+session.getRole());return null;}
+
+    private void runAction(Permission permission, java.util.concurrent.Callable<Void> action) {
         try {
-            Manager.requireSession(session);
+            AuthorizationService.require(session, permission);
             action.call();
         } catch (java.util.concurrent.CancellationException ex) {
             lblStatus.setText("Operación cancelada.");
         } catch (Exception ex) {
+            applyPermissions();
             lblStatus.setText("No se pudo completar la operación.");
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "SaborCodeV1.1.0", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ec.edu.espe.saborcode.util.UiMessages.error(ex), "SaborCodeV1.2.0", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -60,13 +132,14 @@ public class FrmMain extends javax.swing.JFrame {
 
     private void display(String title, String content) {
         lblSection.setText(title);
+        scrollContent.setViewportView(txtContent);
         txtContent.setText(content);
         txtContent.setCaretPosition(0);
         lblStatus.setText("Datos consultados en MongoDB.");
     }
 
     private Void refreshTables() throws IOException {
-        List<Table> tables = FileManager.loadCloudTables();
+        List<Table> tables = orderController.tables();
         StringBuilder text = new StringBuilder();
         long free = tables.stream().filter(t -> t.getCurrentOrder() == null).count();
         text.append("Mesas libres: ").append(free).append("   |   Ocupadas: ").append(tables.size() - free).append("\n\n");
@@ -77,7 +150,9 @@ public class FrmMain extends javax.swing.JFrame {
                 text.append("    Pedido #").append(o.getId()).append(o.isPaid() ? " | Pagado" : " | Pendiente").append(" | ").append(money(o.calculateTotal())).append("\n");
             }
         }
-        display("Estado del restaurante", text.toString());
+        lblSection.setText("Estado del restaurante — "+free+" libres / "+(tables.size()-free)+" ocupadas");
+        JPanel grid=new JPanel(new GridLayout(0,3,12,12));grid.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
+        for(Table t:tables){Order o=t.getCurrentOrder();JPanel tile=new JPanel(new GridLayout(0,1,4,4));tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(o==null?new java.awt.Color(40,135,80):new java.awt.Color(170,65,50),2),BorderFactory.createEmptyBorder(12,12,12,12)));tile.add(new JLabel("Mesa "+t.getTableNumber(),SwingConstants.CENTER));tile.add(new JLabel("Capacidad: "+t.getCapacity(),SwingConstants.CENTER));tile.add(new JLabel(o==null?"Disponible":o.isPaid()?"Pagada — liberar":"Ocupada — "+money(o.calculateTotal()),SwingConstants.CENTER));grid.add(tile);}scrollContent.setViewportView(grid);lblStatus.setText("Datos consultados en MongoDB.");
         return null;
     }
 
@@ -101,12 +176,13 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Table chooseTable(String title, java.util.function.Predicate<Table> filter) throws IOException {
-        List<Table> tables = FileManager.loadCloudTables().stream().filter(filter).toList();
+        List<Table> tables = orderController.tables().stream().filter(table -> session.getCustomerOrder() == null || (table.getCurrentOrder()!=null && table.getCurrentOrder().getId()==session.getCustomerOrder())).filter(filter).toList();
         return choose(title, "Seleccione una mesa:", tables, Table::toString);
     }
 
     private Order chooseOrder(String title, boolean unpaid) throws IOException {
         Table t = chooseTable(title, table -> table.getCurrentOrder() != null && (!unpaid || !table.getCurrentOrder().isPaid()));
+        AuthorizationService.requireOrder(session,t.getCurrentOrder().getId());
         return t.getCurrentOrder();
     }
 
@@ -126,8 +202,7 @@ public class FrmMain extends javax.swing.JFrame {
     private Void openTable() throws IOException {
         Table t = chooseTable("Abrir mesa", table -> table.getCurrentOrder() == null);
         if (confirm("Abrir mesa " + t.getTableNumber() + " para un nuevo pedido?")) {
-            Order order = new Order(FileManager.nextOrderId(), t.getTableNumber());
-            FileManager.createCloudOrder(order);
+            orderController.open(t.getTableNumber());
             refreshTables();
             lblStatus.setText("Mesa abierta. Use el menú Pedidos para agregar productos.");
         }
@@ -150,7 +225,8 @@ public class FrmMain extends javax.swing.JFrame {
         return null;
     }
 
-    private OrderDetail configureDish(MenuController c, Dish dish, int qty) {
+    private OrderDetail configureDish(MenuController c, Dish dish, int qty) throws IOException {
+        configuredUnits = new ArrayList<>();
         List<String> pieces = new ArrayList<>();
         List<String> removed = new ArrayList<>();
         StringBuilder summary = new StringBuilder();
@@ -158,7 +234,7 @@ public class FrmMain extends javax.swing.JFrame {
             JPanel panel = new JPanel(new GridLayout(0, 1, 3, 3));
             panel.add(new JLabel(dish.getName() + " | Unidad " + i + " de " + qty));
             JComboBox<String> piece = new JComboBox<>(c.getChickenPiecesMenu().stream().map(ChickenPiece::getName).toArray(String[]::new));
-            boolean needsPiece = dish.getId() >= 1 && dish.getId() <= 4;
+            boolean needsPiece = CatalogService.needsPiece("dishes",dish.getId());
             if (needsPiece) {
                 if (piece.getItemCount() == 0) throw new IllegalStateException("No hay presas disponibles en el catálogo.");
                 panel.add(new JLabel("Presa de pollo:"));
@@ -192,12 +268,14 @@ public class FrmMain extends javax.swing.JFrame {
             if (!chosenPiece.isEmpty()) pieces.add("Unidad #" + i + ": " + chosenPiece);
             if (!without.isEmpty()) removed.add("Unidad #" + i + " (" + dish.getName() + "): " + String.join(", ", without));
             List<String> sides = new ArrayList<>();
+            Map<String,Integer> sideMap=new LinkedHashMap<>();
             for (int j = 0; j < quantities.size(); j++) {
                 JSpinner spinner = quantities.get(j);
                 try { spinner.commitEdit(); } catch (java.text.ParseException ex) { throw new IllegalArgumentException("Cantidad de acompañamiento inválida."); }
                 int amount = ((Number) spinner.getValue()).intValue();
-                if (amount > 0) sides.add(amount + "x " + c.getSidesMenu().get(j).getName());
+                if (amount > 0) { sides.add(amount + "x " + c.getSidesMenu().get(j).getName()); sideMap.put(c.getSidesMenu().get(j).getName(),amount); }
             }
+            configuredUnits.add(new UnitSelection(chosenPiece,without,sideMap));
             summary.append("\n      -> Unidad #").append(i).append(" (").append(dish.getName()).append("):");
             if (!chosenPiece.isEmpty()) summary.append(" Presa: ").append(chosenPiece).append(";");
             if (!without.isEmpty()) summary.append(" Sin: ").append(String.join(", ", without)).append(";");
@@ -213,7 +291,7 @@ public class FrmMain extends javax.swing.JFrame {
         Dish dish = choose("Agregar plato", "Seleccione un plato:", c.getMenu(), Dish::toString);
         OrderDetail detail = configureDish(c, dish, quantity(dish.getName()));
         order.addDetail(detail);
-        FileManager.saveCloudOrder(order);
+        orderController.add(order,"details",dish.getId(),configuredUnits,detail.toString());
         showOrder(order);
         return null;
     }
@@ -224,14 +302,18 @@ public class FrmMain extends javax.swing.JFrame {
         ExtraPortion extra = choose("Agregar extra", "Seleccione una porción:", c.getExtraPortionsMenu(), e -> e.getName() + " - " + money(e.getPrice()));
         int qty = quantity(extra.getName());
         List<String> pieces = new ArrayList<>();
-        if (extra.getId() == 8) {
+        List<UnitSelection> units = new ArrayList<>();
+        if (CatalogService.needsPiece("extraPortions",extra.getId())) {
             for (int i = 1; i <= qty; i++) {
                 ChickenPiece piece = choose("Presa extra " + i, "Seleccione la presa:", c.getChickenPiecesMenu(), ChickenPiece::getName);
                 pieces.add("Extra #" + i + ": " + piece.getName());
+                units.add(new UnitSelection(piece.getName(),List.of(),Map.of()));
             }
         }
-        order.addExtraPortion(new ExtraPortion(extra, qty, String.join(" | ", pieces)));
-        FileManager.saveCloudOrder(order);
+        if(units.isEmpty()) units=plainUnits(qty);
+        ExtraPortion selected=new ExtraPortion(extra,qty,String.join(" | ",pieces));
+        order.addExtraPortion(selected);
+        orderController.add(order,"extraPortions",extra.getId(),units,selected.toString());
         showOrder(order);
         return null;
     }
@@ -239,8 +321,9 @@ public class FrmMain extends javax.swing.JFrame {
     private Void addDrink() throws IOException {
         Order order = chooseOrder("Agregar bebida", true);
         Drink drink = choose("Agregar bebida", "Seleccione una bebida:", catalog().getDrinksMenu(), d -> d.getName() + " - " + money(d.getPrice()));
-        order.addDrink(new Drink(drink, quantity(drink.getName())));
-        FileManager.saveCloudOrder(order);
+        Drink selected=new Drink(drink,quantity(drink.getName()));
+        order.addDrink(selected);
+        orderController.add(order,"drinks",drink.getId(),plainUnits(selected.getQuantity()),selected.toString());
         showOrder(order);
         return null;
     }
@@ -248,8 +331,9 @@ public class FrmMain extends javax.swing.JFrame {
     private Void addSide() throws IOException {
         Order order = chooseOrder("Agregar acompañamiento", true);
         Side side = choose("Acompañamientos", "Seleccione un acompañamiento:", catalog().getSidesMenu(), Side::getName);
-        order.addSide(new Side(side, quantity(side.getName())));
-        FileManager.saveCloudOrder(order);
+        Side selected=new Side(side,quantity(side.getName()));
+        order.addSide(selected);
+        orderController.add(order,"sides",side.getId(),plainUnits(selected.getQuantity()),selected.toString());
         showOrder(order);
         return null;
     }
@@ -261,7 +345,7 @@ public class FrmMain extends javax.swing.JFrame {
         for (Drink d : order.getDrinks()) text.append("Bebida: ").append(d).append("\n");
         for (Side s : order.getSides()) text.append("Acompañamiento: ").append(s).append("\n");
         text.append("\nSubtotal: ").append(money(order.calculateSubtotal()));
-        text.append("\nPropina: ").append(money(order.getTip().calculateTipAmount(order.calculateSubtotal())));
+
         text.append("\nTOTAL: ").append(money(order.calculateTotal())).append("\n");
         return text.toString();
     }
@@ -285,8 +369,10 @@ public class FrmMain extends javax.swing.JFrame {
         for (Side s : order.getSides()) { labels.add("Acompañamiento: " + s.getQuantity() + "x " + s.getName()); removals.add(() -> order.getSides().remove(s)); }
         int i = chooseIndex("Eliminar artículo", "Seleccione el artículo que desea retirar:", labels);
         if (confirm("Eliminar " + labels.get(i) + "?")) {
+            int index=i; String kind="details";
+            if(index>=order.getDetails().size()){index-=order.getDetails().size();kind="extraPortions";if(index>=order.getExtraPortions().size()){index-=order.getExtraPortions().size();kind="drinks";if(index>=order.getDrinks().size()){index-=order.getDrinks().size();kind="sides";}}}
             removals.get(i).run();
-            FileManager.saveCloudOrder(order);
+            orderController.remove(order,kind,index);
             showOrder(order);
         }
         return null;
@@ -297,12 +383,9 @@ public class FrmMain extends javax.swing.JFrame {
         if (order.getDetails().isEmpty() && order.getDrinks().isEmpty() && order.getExtraPortions().isEmpty() && order.getSides().isEmpty()) {
             throw new IllegalArgumentException("No se puede cobrar un pedido vacío.");
         }
-        JSpinner tip = new JSpinner(new SpinnerNumberModel(0.0, 0.0, 100.0, 1.0));
-        if (JOptionPane.showConfirmDialog(this, new Object[]{"Subtotal: " + money(order.calculateSubtotal()), "Propina (%):", tip}, "Cobrar pedido", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return null;
-        try { tip.commitEdit(); } catch (java.text.ParseException ex) { throw new IllegalArgumentException("Propina inválida."); }
-        order.setTip(new Tip(((Number) tip.getValue()).doubleValue()));
+        order.setTip(new Tip(0));
         if (confirm("Registrar el pago de " + money(order.calculateTotal()) + "?")) {
-            FileManager.payCloudOrder(order);
+            orderController.pay(order);
             showOrder(order);
             lblStatus.setText("Pago registrado en MongoDB.");
         }
@@ -310,11 +393,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Void kitchenOrders() throws IOException {
-        List<Order> orders = new Chef("Chef Principal").getActiveOrders(FileManager.loadCloudTables());
-        StringBuilder text = new StringBuilder();
-        for (Order order : orders) text.append(describeOrder(order)).append("\n------------------------------\n\n");
-        display("Pedidos activos en cocina", orders.isEmpty() ? "No hay pedidos activos." : text.toString());
-        return null;
+        return showOperations("KITCHEN");
     }
 
     private Void releaseTable() throws IOException {
@@ -323,7 +402,7 @@ public class FrmMain extends javax.swing.JFrame {
         boolean empty = order.getDetails().isEmpty() && order.getDrinks().isEmpty() && order.getExtraPortions().isEmpty() && order.getSides().isEmpty();
         if (!order.isPaid() && !empty) throw new IllegalArgumentException("La mesa tiene una cuenta pendiente. Registre el pago antes de liberarla.");
         if (confirm((empty && !order.isPaid() ? "Cancelar pedido vacío y liberar mesa " : "Liberar mesa ") + t.getTableNumber() + "?")) {
-            FileManager.releaseCloudOrder(order);
+            orderController.release(order);
             refreshTables();
         }
         return null;
@@ -355,11 +434,11 @@ public class FrmMain extends javax.swing.JFrame {
 
     private Void sales(boolean save) throws IOException {
         Manager.requireAdmin(session);
-        List<Order> orders = FileManager.readPaidOrdersToday();
+        List<Order> orders = RestaurantDAO.readPaidOrdersToday();
         Manager manager = new Manager(username);
         double subtotal = manager.calculateSubtotalSum(orders);
         double total = manager.calculateTotalSum(orders);
-        String text = "Pedidos pagados: " + orders.size() + "\nSubtotal: " + money(subtotal) + "\nPropinas: " + money(total - subtotal) + "\nTotal: " + money(total);
+        String text = "Pedidos pagados: " + orders.size() + "\nSubtotal: " + money(subtotal) + "\nTotal: " + money(total);
         if (save) text += "\n\nReporte guardado en MongoDB: " + manager.generateDailySalesReport(orders);
         display(save ? "Reporte de ventas" : "Ventas del día", text);
         return null;
@@ -367,7 +446,7 @@ public class FrmMain extends javax.swing.JFrame {
 
     private Void endDay() throws IOException {
         Manager.requireAdmin(session);
-        if (confirm("Guardar el reporte de ventas y cerrar SaborCodeV1.1.0?")) {
+        if (confirm("Guardar el reporte de ventas y cerrar SaborCodeV1.2.0?")) {
             sales(true);
             JOptionPane.showMessageDialog(this, "Reporte guardado correctamente.");
             closeWindows();
@@ -377,6 +456,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void closeWindows() {
+        for(FrmOperations form:operationForms) form.dispose();
         if (drinksForm != null) drinksForm.dispose();
         if (usersForm != null) usersForm.dispose();
         if (session != null) session.close();
@@ -384,7 +464,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void logout() {
-        if (confirm("Cerrar la sesión actual?")) {
+        if (confirm(session!=null&&session.getCustomerOrder()!=null?"Cerrar sesión? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Cerrar la sesión actual?")) {
             FrmLogin login = new FrmLogin();
             closeWindows();
             login.setVisible(true);
@@ -392,19 +472,19 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void exit() {
-        if (confirm("Salir de SaborCodeV1.1.0?")) {
+        if (confirm(session!=null&&session.getCustomerOrder()!=null?"Salir? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Salir de SaborCodeV1.2.0?")) {
             closeWindows();
             System.exit(0);
         }
     }
 
     private void guide() {
-        display("Cómo usar SaborCodeV1.1.0", "1. Mesas > Abrir mesa.\n2. Pedidos > Agregar platos, bebidas o extras.\n3. Pedidos > Consultar pedido o eliminar artículos.\n4. Pedidos > Cobrar pedido.\n5. Cocina > Liberar mesa.\n6. Administración > Gestionar bebidas, ventas y reportes.\n\nLas operaciones consultan o guardan datos en MongoDB. Use las opciones de consulta para refrescar los datos.");
+        display("Cómo usar SaborCodeV1.2.0", "1. Administración: asignar roles.\n2. Inventario: configurar recetas y reabastecer.\n3. Comensal: ingresar sin clave y elegir una mesa libre; mesero: abrir mesa para atención manual.\n4. Pedidos: agregar productos.\n5. Cocina: preparar y marcar listo; mesero entrega.\n6. Pedidos: cobrar; Mesas: liberar.\n7. Atención: atender solicitudes del cliente.\nUse Actualizar en los paneles para consultar cambios de otras computadoras.");
         lblStatus.setText("Guía de uso.");
     }
 
     private void about() {
-        JOptionPane.showMessageDialog(this, "SaborCodeV1.1.0\nSistema de gestión de restaurante\nJava Swing | MVC | MongoDB Atlas\nESPE", "Acerca de", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(this, "SaborCodeV1.2.0\nSistema de gestión de restaurante\nJava Swing | MVC | MongoDB Atlas\nESPE", "Acerca de", JOptionPane.INFORMATION_MESSAGE);
     }
 
     @SuppressWarnings("unchecked")
@@ -434,7 +514,24 @@ public class FrmMain extends javax.swing.JFrame {
         mnuKitchen = new javax.swing.JMenu();
         itmKitchenOrders = new javax.swing.JMenuItem();
         itmRelease = new javax.swing.JMenuItem();
+        itmMyCalls = new javax.swing.JMenuItem();
+        mnuInventory = new javax.swing.JMenu();
+        itmInventory = new javax.swing.JMenuItem();
+        itmRecipes = new javax.swing.JMenuItem();
+        itmInventorySetup = new javax.swing.JMenuItem();
+        itmMovements = new javax.swing.JMenuItem();
+        mnuAttention = new javax.swing.JMenu();
+        itmCall = new javax.swing.JMenuItem();
+        itmAttend = new javax.swing.JMenuItem();
+        itmSystemInfo = new javax.swing.JMenuItem();
         mnuAdmin = new javax.swing.JMenu();
+        mnuProducts = new javax.swing.JMenu();
+        itmDishes=new javax.swing.JMenuItem();
+        itmPieces=new javax.swing.JMenuItem();
+        itmExtras=new javax.swing.JMenuItem();
+        itmSides=new javax.swing.JMenuItem();
+        itmTableCrud=new javax.swing.JMenuItem();
+
         itmDrinks = new javax.swing.JMenuItem();
         itmUsers = new javax.swing.JMenuItem();
         itmSales = new javax.swing.JMenuItem();
@@ -444,14 +541,14 @@ public class FrmMain extends javax.swing.JFrame {
         itmGuide = new javax.swing.JMenuItem();
         itmAbout = new javax.swing.JMenuItem();
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
-        setTitle("SaborCodeV1.1.0 - Menú principal");
+        setTitle("SaborCodeV1.2.0 - Menú principal");
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent evt) {
                 formWindowClosing(evt);
             }
         });
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 28));
-        lblTitle.setText("SaborCodeV1.1.0 | Restaurante");
+        lblTitle.setText("SaborCodeV1.2.0 | Restaurante");
         lblSession.setText("Sesión: Usuario | MongoDB Atlas");
         lblSection.setFont(new java.awt.Font("SansSerif", 1, 18));
         lblSection.setText("Estado del restaurante");
@@ -462,7 +559,7 @@ public class FrmMain extends javax.swing.JFrame {
         txtContent.setWrapStyleWord(true);
         scrollContent.setViewportView(txtContent);
         lblStatus.setText("Seleccione una opción del menú.");
-        mnuSystem.setText("SaborCodeV1.1.0");
+        mnuSystem.setText("SaborCodeV1.2.0");
         itmLogout.setText("Cerrar sesión");
         itmLogout.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -479,7 +576,7 @@ public class FrmMain extends javax.swing.JFrame {
         mnuSystem.add(itmExit);
         menuBar.add(mnuSystem);
         mnuTables.setText("Mesas");
-        itmTables.setText("Estado de mesas");
+        itmTables.setText("Consultar estado de mesas");
         itmTables.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 itmTablesActionPerformed(evt);
@@ -493,6 +590,7 @@ public class FrmMain extends javax.swing.JFrame {
             }
         });
         mnuTables.add(itmOpenTable);
+
         menuBar.add(mnuTables);
         mnuOrders.setText("Pedidos");
         itmCatalog.setText("Ver catálogo");
@@ -551,9 +649,16 @@ public class FrmMain extends javax.swing.JFrame {
             }
         });
         mnuOrders.add(itmPay);
+        itmMyCalls.setText("Mis solicitudes");
+        itmMyCalls.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmMyCallsActionPerformed(evt);
+            }
+        });
+        mnuOrders.add(itmMyCalls);
         menuBar.add(mnuOrders);
         mnuKitchen.setText("Cocina");
-        itmKitchenOrders.setText("Pedidos activos");
+        itmKitchenOrders.setText("Panel de órdenes");
         itmKitchenOrders.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 itmKitchenOrdersActionPerformed(evt);
@@ -566,8 +671,54 @@ public class FrmMain extends javax.swing.JFrame {
                 itmReleaseActionPerformed(evt);
             }
         });
-        mnuKitchen.add(itmRelease);
+        mnuTables.add(itmRelease);
         menuBar.add(mnuKitchen);
+        mnuInventory.setText("Inventario");
+        itmInventory.setText("Consultar existencias");
+        itmInventory.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmInventoryActionPerformed(evt);
+            }
+        });
+        mnuInventory.add(itmInventory);
+        itmRecipes.setText("Gestionar recetas");
+        itmRecipes.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmRecipesActionPerformed(evt);
+            }
+        });
+        mnuInventory.add(itmRecipes);
+        itmInventorySetup.setText("Configurar inventario inicial");
+        itmInventorySetup.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmInventorySetupActionPerformed(evt);
+            }
+        });
+        mnuInventory.add(itmInventorySetup);
+        itmMovements.setText("Historial de movimientos");
+        itmMovements.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmMovementsActionPerformed(evt);
+            }
+        });
+        mnuInventory.add(itmMovements);
+        menuBar.add(mnuInventory);
+        mnuAttention.setText("Atención");
+        itmCall.setText("Llamar al mesero");
+        itmCall.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmCallActionPerformed(evt);
+            }
+        });
+        mnuAttention.add(itmCall);
+        itmAttend.setText("Atender solicitudes");
+        itmAttend.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmAttendActionPerformed(evt);
+            }
+        });
+        mnuAttention.add(itmAttend);
+        menuBar.add(mnuAttention);
         mnuAdmin.setText("Administración");
         itmDrinks.setText("Gestionar bebidas");
         itmDrinks.addActionListener(new java.awt.event.ActionListener() {
@@ -575,7 +726,24 @@ public class FrmMain extends javax.swing.JFrame {
                 itmDrinksActionPerformed(evt);
             }
         });
-        mnuAdmin.add(itmDrinks);
+        mnuProducts.setText("Productos");
+        mnuProducts.add(itmDrinks);
+        itmDishes.setText("Gestionar platos");
+        itmDishes.addActionListener(e -> itmDishesActionPerformed(e));
+        mnuProducts.add(itmDishes);
+        itmPieces.setText("Gestionar presas de pollo");
+        itmPieces.addActionListener(e -> itmPiecesActionPerformed(e));
+        mnuProducts.add(itmPieces);
+        itmExtras.setText("Gestionar porciones extras");
+        itmExtras.addActionListener(e -> itmExtrasActionPerformed(e));
+        mnuProducts.add(itmExtras);
+        itmSides.setText("Gestionar acompañamientos");
+        itmSides.addActionListener(e -> itmSidesActionPerformed(e));
+        mnuProducts.add(itmSides);
+        itmTableCrud.setText("Gestionar mesas");
+        itmTableCrud.addActionListener(e -> itmTableCrudActionPerformed(e));
+        mnuAdmin.add(itmTableCrud);
+        menuBar.add(mnuProducts);
         itmUsers.setText("Gestionar usuarios");
         itmUsers.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -590,7 +758,7 @@ public class FrmMain extends javax.swing.JFrame {
             }
         });
         mnuAdmin.add(itmSales);
-        itmReport.setText("Guardar reporte");
+        itmReport.setText("Reportes (tabla, PDF e impresión)");
         itmReport.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 itmReportActionPerformed(evt);
@@ -604,9 +772,16 @@ public class FrmMain extends javax.swing.JFrame {
             }
         });
         mnuAdmin.add(itmEndDay);
+        itmSystemInfo.setText("Diagnóstico del sistema");
+        itmSystemInfo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                itmSystemInfoActionPerformed(evt);
+            }
+        });
+        mnuAdmin.add(itmSystemInfo);
         menuBar.add(mnuAdmin);
         mnuHelp.setText("Ayuda");
-        itmGuide.setText("Cómo usar SaborCodeV1.1.0");
+        itmGuide.setText("Cómo usar SaborCodeV1.2.0");
         itmGuide.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 itmGuideActionPerformed(evt);
@@ -665,71 +840,71 @@ public class FrmMain extends javax.swing.JFrame {
     }//GEN-LAST:event_itmExitActionPerformed
 
     private void itmTablesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmTablesActionPerformed
-        runAction(() -> refreshTables());
+        runAction(Permission.TABLE_VIEW, () -> refreshTables());
     }//GEN-LAST:event_itmTablesActionPerformed
 
     private void itmOpenTableActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmOpenTableActionPerformed
-        runAction(() -> openTable());
+        runAction(Permission.TABLE_MANAGE, () -> openTable());
     }//GEN-LAST:event_itmOpenTableActionPerformed
 
     private void itmCatalogActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmCatalogActionPerformed
-        runAction(() -> showCatalog());
+        runAction(Permission.MENU, () -> showCatalog());
     }//GEN-LAST:event_itmCatalogActionPerformed
 
     private void itmAddDishActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAddDishActionPerformed
-        runAction(() -> addDish());
+        runAction(Permission.ORDER_ADD, () -> addDish());
     }//GEN-LAST:event_itmAddDishActionPerformed
 
     private void itmAddExtraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAddExtraActionPerformed
-        runAction(() -> addExtra());
+        runAction(Permission.ORDER_ADD, () -> addExtra());
     }//GEN-LAST:event_itmAddExtraActionPerformed
 
     private void itmAddDrinkActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAddDrinkActionPerformed
-        runAction(() -> addDrink());
+        runAction(Permission.ORDER_ADD, () -> addDrink());
     }//GEN-LAST:event_itmAddDrinkActionPerformed
 
     private void itmAddSideActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAddSideActionPerformed
-        runAction(() -> addSide());
+        runAction(Permission.ORDER_ADD, () -> addSide());
     }//GEN-LAST:event_itmAddSideActionPerformed
 
     private void itmViewOrderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmViewOrderActionPerformed
-        runAction(() -> viewOrder());
+        runAction(Permission.ORDER_VIEW, () -> viewOrder());
     }//GEN-LAST:event_itmViewOrderActionPerformed
 
     private void itmRemoveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmRemoveActionPerformed
-        runAction(() -> removeItem());
+        runAction(Permission.ORDER_CANCEL, () -> removeItem());
     }//GEN-LAST:event_itmRemoveActionPerformed
 
     private void itmPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPayActionPerformed
-        runAction(() -> payOrder());
+        runAction(Permission.PAY, () -> payOrder());
     }//GEN-LAST:event_itmPayActionPerformed
 
     private void itmKitchenOrdersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmKitchenOrdersActionPerformed
-        runAction(() -> kitchenOrders());
+        runAction(Permission.KITCHEN_VIEW, () -> kitchenOrders());
     }//GEN-LAST:event_itmKitchenOrdersActionPerformed
 
     private void itmReleaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmReleaseActionPerformed
-        runAction(() -> releaseTable());
+        runAction(Permission.TABLE_MANAGE, () -> releaseTable());
     }//GEN-LAST:event_itmReleaseActionPerformed
 
     private void itmDrinksActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmDrinksActionPerformed
-        runAction(() -> manageDrinks());
+        runAction(Permission.PRODUCTS, () -> showOperations("drinks"));
     }//GEN-LAST:event_itmDrinksActionPerformed
 
     private void itmUsersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmUsersActionPerformed
-        runAction(() -> manageUsers());
+        runAction(Permission.USERS, () -> manageUsers());
     }//GEN-LAST:event_itmUsersActionPerformed
 
     private void itmSalesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSalesActionPerformed
-        runAction(() -> sales(false));
+        runAction(Permission.SALES, () -> sales(false));
     }//GEN-LAST:event_itmSalesActionPerformed
 
     private void itmReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmReportActionPerformed
-        runAction(() -> sales(true));
+        runAction(Permission.INVENTORY_VIEW, () -> {new FrmReports(this,session).setVisible(true);return null;});
     }//GEN-LAST:event_itmReportActionPerformed
 
     private void itmEndDayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmEndDayActionPerformed
-        runAction(() -> endDay());
+        runAction(Permission.SALES, () -> endDay());
     }//GEN-LAST:event_itmEndDayActionPerformed
 
     private void itmGuideActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmGuideActionPerformed
@@ -740,7 +915,67 @@ public class FrmMain extends javax.swing.JFrame {
         about();
     }//GEN-LAST:event_itmAboutActionPerformed
 
+
+    private void itmMyCallsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmMyCallsActionPerformed
+        runAction(Permission.CALL_CREATE, () -> myCalls());
+    }//GEN-LAST:event_itmMyCallsActionPerformed
+
+    private void itmInventoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmInventoryActionPerformed
+        runAction(Permission.INVENTORY_VIEW, () -> showOperations("INVENTORY"));
+    }//GEN-LAST:event_itmInventoryActionPerformed
+
+    private void itmRecipesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmRecipesActionPerformed
+        runAction(Permission.INVENTORY_EDIT, () -> showOperations("RECIPES"));
+    }//GEN-LAST:event_itmRecipesActionPerformed
+
+    private void itmInventorySetupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmInventorySetupActionPerformed
+        runAction(Permission.INVENTORY_EDIT, () -> setupInventory());
+    }//GEN-LAST:event_itmInventorySetupActionPerformed
+
+    private void itmMovementsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmMovementsActionPerformed
+        runAction(Permission.INVENTORY_EDIT, () -> showOperations("MOVEMENTS"));
+    }//GEN-LAST:event_itmMovementsActionPerformed
+
+    private void itmCallActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmCallActionPerformed
+        runAction(Permission.CALL_CREATE, () -> callWaiter());
+    }//GEN-LAST:event_itmCallActionPerformed
+
+    private void itmAttendActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAttendActionPerformed
+        runAction(Permission.CALL_ATTEND, () -> showOperations("CALLS"));
+    }//GEN-LAST:event_itmAttendActionPerformed
+
+    private void itmSystemInfoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSystemInfoActionPerformed
+        runAction(Permission.SYSTEM, () -> systemInfo());
+    }//GEN-LAST:event_itmSystemInfoActionPerformed
+
+    private void itmDishesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmDishesActionPerformed
+        runAction(Permission.PRODUCTS, () -> showOperations("dishes"));
+    }//GEN-LAST:event_itmDishesActionPerformed
+
+    private void itmPiecesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPiecesActionPerformed
+        runAction(Permission.PRODUCTS, () -> showOperations("chickenPieces"));
+    }//GEN-LAST:event_itmPiecesActionPerformed
+
+    private void itmExtrasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmExtrasActionPerformed
+        runAction(Permission.PRODUCTS, () -> showOperations("extraPortions"));
+    }//GEN-LAST:event_itmExtrasActionPerformed
+
+    private void itmSidesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSidesActionPerformed
+        runAction(Permission.PRODUCTS, () -> showOperations("sides"));
+    }//GEN-LAST:event_itmSidesActionPerformed
+
+    private void itmTableCrudActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmTableCrudActionPerformed
+        runAction(Permission.TABLE_CATALOG, () -> showOperations("tables"));
+    }//GEN-LAST:event_itmTableCrudActionPerformed
+
     //GEN-BEGIN:variables
+    private javax.swing.JMenu mnuProducts;
+    private javax.swing.JMenuItem itmDishes;
+    private javax.swing.JMenuItem itmPieces;
+    private javax.swing.JMenuItem itmExtras;
+    private javax.swing.JMenuItem itmSides;
+    private javax.swing.JMenuItem itmTableCrud;
+
     private javax.swing.JLabel lblTitle;
     private javax.swing.JLabel lblSession;
     private javax.swing.JLabel lblSection;
@@ -766,6 +1001,8 @@ public class FrmMain extends javax.swing.JFrame {
     private javax.swing.JMenu mnuKitchen;
     private javax.swing.JMenuItem itmKitchenOrders;
     private javax.swing.JMenuItem itmRelease;
+    private javax.swing.JMenu mnuInventory;
+    private javax.swing.JMenu mnuAttention;
     private javax.swing.JMenu mnuAdmin;
     private javax.swing.JMenuItem itmDrinks;
     private javax.swing.JMenuItem itmUsers;
@@ -775,5 +1012,13 @@ public class FrmMain extends javax.swing.JFrame {
     private javax.swing.JMenu mnuHelp;
     private javax.swing.JMenuItem itmGuide;
     private javax.swing.JMenuItem itmAbout;
+    private javax.swing.JMenuItem itmMyCalls;
+    private javax.swing.JMenuItem itmInventory;
+    private javax.swing.JMenuItem itmRecipes;
+    private javax.swing.JMenuItem itmInventorySetup;
+    private javax.swing.JMenuItem itmMovements;
+    private javax.swing.JMenuItem itmCall;
+    private javax.swing.JMenuItem itmAttend;
+    private javax.swing.JMenuItem itmSystemInfo;
     //GEN-END:variables
 }

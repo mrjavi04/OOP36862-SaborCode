@@ -5,7 +5,7 @@
       <SubComponents>
         <Menu class="javax.swing.JMenu" name="mnuSystem">
           <Properties>
-            <Property name="text" type="java.lang.String" value="SaborCodeV1.1.0" />
+            <Property name="text" type="java.lang.String" value="SaborCodeV1.2.0" />
           </Properties>
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmLogout">
@@ -33,7 +33,7 @@
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmTables">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Estado de mesas" />
+                <Property name="text" type="java.lang.String" value="Consultar estado de mesas" />
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmTablesActionPerformed" />
@@ -45,6 +45,14 @@
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmOpenTableActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmRelease">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Liberar mesa" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmReleaseActionPerformed" />
               </Events>
             </MenuItem>
           </SubComponents>
@@ -118,6 +126,14 @@
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPayActionPerformed" />
               </Events>
             </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmMyCalls">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Mis solicitudes" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmMyCallsActionPerformed" />
+              </Events>
+            </MenuItem>
           </SubComponents>
         </Menu>
         <Menu class="javax.swing.JMenu" name="mnuKitchen">
@@ -127,25 +143,79 @@
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmKitchenOrders">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Pedidos activos" />
+                <Property name="text" type="java.lang.String" value="Panel de órdenes" />
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmKitchenOrdersActionPerformed" />
               </Events>
             </MenuItem>
-            <MenuItem class="javax.swing.JMenuItem" name="itmRelease">
+          </SubComponents>
+        </Menu>
+        <Menu class="javax.swing.JMenu" name="mnuInventory">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Inventario" />
+          </Properties>
+          <SubComponents>
+            <MenuItem class="javax.swing.JMenuItem" name="itmInventory">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Liberar mesa" />
+                <Property name="text" type="java.lang.String" value="Consultar existencias" />
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmReleaseActionPerformed" />
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmInventoryActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmRecipes">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar recetas" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmRecipesActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmInventorySetup">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Configurar inventario inicial" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmInventorySetupActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmMovements">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Historial de movimientos" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmMovementsActionPerformed" />
               </Events>
             </MenuItem>
           </SubComponents>
         </Menu>
-        <Menu class="javax.swing.JMenu" name="mnuAdmin">
+        <Menu class="javax.swing.JMenu" name="mnuAttention">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Administración" />
+            <Property name="text" type="java.lang.String" value="Atención" />
+          </Properties>
+          <SubComponents>
+            <MenuItem class="javax.swing.JMenuItem" name="itmCall">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Llamar al mesero" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmCallActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmAttend">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Atender solicitudes" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmAttendActionPerformed" />
+              </Events>
+            </MenuItem>
+          </SubComponents>
+        </Menu>
+        <Menu class="javax.swing.JMenu" name="mnuProducts">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Productos" />
           </Properties>
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmDrinks">
@@ -156,6 +226,45 @@
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmDrinksActionPerformed" />
               </Events>
             </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmDishes">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar platos" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmDishesActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmPieces">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar presas de pollo" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPiecesActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmExtras">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar porciones extras" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmExtrasActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmSides">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar acompañamientos" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmSidesActionPerformed" />
+              </Events>
+            </MenuItem>
+          </SubComponents>
+        </Menu>
+        <Menu class="javax.swing.JMenu" name="mnuAdmin">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Administración" />
+          </Properties>
+          <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmUsers">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Gestionar usuarios" />
@@ -174,7 +283,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="itmReport">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Guardar reporte" />
+                <Property name="text" type="java.lang.String" value="Reportes (tabla, PDF e impresión)" />
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmReportActionPerformed" />
@@ -188,6 +297,22 @@
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmEndDayActionPerformed" />
               </Events>
             </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmSystemInfo">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Diagnóstico del sistema" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmSystemInfoActionPerformed" />
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="itmTableCrud">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Gestionar mesas" />
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmTableCrudActionPerformed" />
+              </Events>
+            </MenuItem>
           </SubComponents>
         </Menu>
         <Menu class="javax.swing.JMenu" name="mnuHelp">
@@ -197,7 +322,7 @@
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="itmGuide">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Cómo usar SaborCodeV1.1.0" />
+                <Property name="text" type="java.lang.String" value="Cómo usar SaborCodeV1.2.0" />
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmGuideActionPerformed" />
@@ -218,7 +343,7 @@
   </NonVisualComponents>
   <Properties>
     <Property name="defaultCloseOperation" type="int" value="0" />
-    <Property name="title" type="java.lang.String" value="SaborCodeV1.1.0 - Menú principal" />
+    <Property name="title" type="java.lang.String" value="SaborCodeV1.2.0 - Menú principal" />
   </Properties>
   <SyntheticProperties>
     <SyntheticProperty name="menuBar" type="java.lang.String" value="menuBar" />
@@ -276,7 +401,7 @@
   <SubComponents>
     <Component class="javax.swing.JLabel" name="lblTitle">
       <Properties>
-        <Property name="text" type="java.lang.String" value="SaborCodeV1.1.0 | Restaurante" />
+        <Property name="text" type="java.lang.String" value="SaborCodeV1.2.0 | Restaurante" />
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="SansSerif" size="28" style="1" />
         </Property>

@@ -1,6 +1,6 @@
 package ec.edu.espe.saborcode.controller;
 
-import ec.edu.espe.saborcode.model.FileManager;
+import ec.edu.espe.saborcode.dao.RestaurantDAO;
 import java.io.IOException;
 import ec.edu.espe.saborcode.model.ChickenPiece;
 import ec.edu.espe.saborcode.model.Dish;
@@ -80,14 +80,14 @@ public class MenuController {
     }
 
     public void loadStoredDrinks() throws IOException {
-        FileManager.initializeCloudDrinks(getDrinksMenu());
+        RestaurantDAO.initializeCloudDrinks(getDrinksMenu());
         readAllDrinks();
     }
 
     public boolean createDrink(int id, String name, double price) throws IOException {
         validate(id, name, price);
         Drink drink = new Drink(id, name.trim(), price);
-        boolean created = FileManager.insertCloudDrink(drink);
+        boolean created = RestaurantDAO.insertCloudDrink(drink);
         if (created) {
             getDrinksMenu().removeIf(d -> d.getId() == id);
             getDrinksMenu().add(drink);
@@ -96,18 +96,18 @@ public class MenuController {
     }
 
     public List<Drink> readAllDrinks() throws IOException {
-        replaceCatalog(FileManager.readCloudDrinks());
+        replaceCatalog(RestaurantDAO.readCloudDrinks());
         return List.copyOf(getDrinksMenu());
     }
 
     public Drink findDrink(int id) throws IOException {
-        return FileManager.findCloudDrink(id);
+        return RestaurantDAO.findCloudDrink(id);
     }
 
     public boolean updateDrink(int id, String name, double price) throws IOException {
         validate(id, name, price);
         Drink drink = new Drink(id, name.trim(), price);
-        boolean updated = FileManager.updateCloudDrink(drink);
+        boolean updated = RestaurantDAO.updateCloudDrink(drink);
         if (updated) {
             getDrinksMenu().removeIf(d -> d.getId() == id);
             getDrinksMenu().add(drink);
@@ -116,7 +116,7 @@ public class MenuController {
     }
 
     public boolean deleteDrink(int id) throws IOException {
-        boolean deleted = FileManager.deleteCloudDrink(id);
+        boolean deleted = RestaurantDAO.deleteCloudDrink(id);
         if (deleted) {
             getDrinksMenu().removeIf(d -> d.getId() == id);
         }

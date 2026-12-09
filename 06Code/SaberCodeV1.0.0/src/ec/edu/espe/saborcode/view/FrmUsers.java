@@ -21,6 +21,11 @@ public class FrmUsers extends javax.swing.JFrame {
         this.session = session;
         initComponents();
         setLocationRelativeTo(null);
+        if(session==null || !Manager.DEVELOPER.equals(session.getRole())) cmbRole.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"WAITER","CHEF"}));
+        javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter=new javax.swing.table.TableRowSorter<>(tblUsers.getModel());tblUsers.setRowSorter(sorter);
+        javax.swing.JTextField search=new javax.swing.JTextField(24);javax.swing.JPanel bar=new javax.swing.JPanel();bar.add(new javax.swing.JLabel("Buscar por ID o nombre:"));bar.add(search);
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){private void filter(){sorter.setRowFilter(new javax.swing.RowFilter<javax.swing.table.TableModel,Integer>(){public boolean include(Entry<? extends javax.swing.table.TableModel,? extends Integer> e){return ec.edu.espe.saborcode.util.SearchUtil.matches(search.getText(),e.getValue(0),e.getValue(3));}});}public void insertUpdate(javax.swing.event.DocumentEvent e){filter();}public void removeUpdate(javax.swing.event.DocumentEvent e){filter();}public void changedUpdate(javax.swing.event.DocumentEvent e){filter();}});
+        java.awt.Container old=getContentPane();javax.swing.JPanel wrapper=new javax.swing.JPanel(new java.awt.BorderLayout());setContentPane(wrapper);wrapper.add(bar,java.awt.BorderLayout.NORTH);wrapper.add(old,java.awt.BorderLayout.CENTER);pack();
         tblUsers.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         tblUsers.getSelectionModel().addListSelectionListener(e -> {
             int row = tblUsers.getSelectedRow();
@@ -30,7 +35,9 @@ public class FrmUsers extends javax.swing.JFrame {
                 txtPassword.setText("");
             }
         });
-        if (session != null) runAction("read");
+        boolean permitted=ec.edu.espe.saborcode.service.AuthorizationService.has(session,ec.edu.espe.saborcode.model.Permission.USERS);
+        for(javax.swing.JButton b:new javax.swing.JButton[]{btnCreate,btnRead,btnRole,btnPassword,btnState})b.setEnabled(permitted);
+        if (session != null&&permitted) runAction("read");
     }
 
     @SuppressWarnings("unchecked")
@@ -53,13 +60,13 @@ public class FrmUsers extends javax.swing.JFrame {
         btnClear = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("SaborCodeV1.1.0 - Gestión de usuarios");
+        setTitle("SaborCodeV1.3.0 - Gestión de usuarios");
         lblTitle.setText("Gestión de usuarios");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 25));
         lblUser.setText("Usuario");
         lblRole.setText("Rol");
         lblPassword.setText("Nueva clave");
-        cmbRole.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] {"EMPLOYEE", "ADMIN"}));
+        cmbRole.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] {"WAITER", "CHEF", "ADMIN", "DEVELOPER"}));
         btnCreate.setText("Crear");
         btnCreate.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -84,15 +91,15 @@ public class FrmUsers extends javax.swing.JFrame {
                 btnPasswordActionPerformed(evt);
             }
         });
-        btnState.setText("Estado");
+        btnState.setText("Eliminar");
         btnState.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnStateActionPerformed(evt);
             }
         });
-        tblUsers.setModel(new javax.swing.table.DefaultTableModel(new Object[][] {}, new String[] {"Usuario", "Rol", "Activo"}) {
+        tblUsers.setModel(new javax.swing.table.DefaultTableModel(new Object[][] {}, new String[] {"Usuario", "Rol", "Activo", "ID"}) {
             public boolean isCellEditable(int row, int column) { return false; }
-            public Class<?> getColumnClass(int column) { return new Class<?>[] {String.class, String.class, Boolean.class}[column]; }
+            public Class<?> getColumnClass(int column) { return new Class<?>[] {String.class, String.class, Boolean.class, String.class}[column]; }
         });
         scrollUsers.setViewportView(tblUsers);
         lblStatus.setText("Seleccione una cuenta o cree una nueva.");
@@ -161,10 +168,8 @@ public class FrmUsers extends javax.swing.JFrame {
                     Manager.resetUserPassword(session, user, password);
                 }
                 case "state" -> {
-                    Object selection = JOptionPane.showInputDialog(this, "Estado de " + user, "Estado de cuenta", JOptionPane.QUESTION_MESSAGE, null, new String[]{"Activar", "Desactivar"}, "Activar");
-                    if (selection == null) return;
-                    if (!confirm(selection + " la cuenta " + user + "?")) return;
-                    Manager.setUserActive(session, user, "Activar".equals(selection));
+                    if (!confirm("¿Eliminar definitivamente la cuenta " + user + "?")) return;
+                    Manager.deleteUser(session,user);
                 }
                 default -> { }
             }
@@ -174,7 +179,7 @@ public class FrmUsers extends javax.swing.JFrame {
             lblStatus.setText("Operación cancelada.");
         } catch (Exception ex) {
             lblStatus.setText("No se pudo completar la operación.");
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "SaborCodeV1.1.0", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ec.edu.espe.saborcode.util.UiMessages.error(ex), "SaborCodeV1.3.0", JOptionPane.ERROR_MESSAGE);
         } finally {
             Arrays.fill(password, '\0');
             txtPassword.setText("");
@@ -204,7 +209,7 @@ public class FrmUsers extends javax.swing.JFrame {
         DefaultTableModel table = (DefaultTableModel) tblUsers.getModel();
         table.setRowCount(0);
         for (Document account : accounts) {
-            table.addRow(new Object[]{account.getString("username"), account.getString("role"), account.get("active")});
+            table.addRow(new Object[]{account.getString("username"), account.getString("role"), account.get("active"),account.getString("_id")});
         }
         lblStatus.setText(accounts.size() + " cuentas registradas. Clave nueva: mínimo 12 caracteres.");
     }

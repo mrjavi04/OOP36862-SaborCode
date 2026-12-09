@@ -21,8 +21,8 @@ public class FrmSplash extends javax.swing.JFrame {
         progressBar = new javax.swing.JProgressBar();
         lblLoading = new javax.swing.JLabel();
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setTitle("SaborCodeV1.1.0 - Bienvenida");
-        lblTitle.setText("SaborCodeV1.1.0");
+        setTitle("SaborCodeV1.3.0 - Bienvenida");
+        lblTitle.setText("SaborCodeV1.3.0");
         lblTitle.setFont(new java.awt.Font("SansSerif", 1, 28));
         lblTitle.setHorizontalAlignment(0);
         lblSubtitle.setText("Sistema de gestión de restaurante");

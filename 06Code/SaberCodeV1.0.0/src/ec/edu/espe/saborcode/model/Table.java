@@ -29,6 +29,8 @@ public class Table {
         return status;
     }
 
+    public void setStatus(String status){this.status=status;}
+
     public Order getCurrentOrder() {
         return currentOrder;
     }

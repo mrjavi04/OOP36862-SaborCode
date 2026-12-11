@@ -1,0 +1,11 @@
+SaborCodeV1.3.0 - Datos opcionales para una instalación nueva
+
+Si el restaurante ya usa MongoDB Atlas, NO importe estos archivos. No se necesitan para ejecutar el programa. No elimine ni reemplace colecciones existentes.
+
+Para una base SaborCode nueva y vacía, con una cuenta autorizada:
+1. Abra MongoDB Compass y conecte al cluster nuevo.
+2. Cree la base SaborCode y las colecciones dishes, chickenPieces, drinks, sides, extraPortions y tables. Alternativamente, cree los registros desde los CRUD del programa.
+3. En cada colección vacía, seleccione Add Data > Import JSON or CSV file, elija el archivo JSON del mismo nombre y use JSON. Importe cada archivo una sola vez. No use opciones de reemplazo ni borre colecciones con datos.
+4. Configure una cuenta autorizada siguiendo el LEEME principal. Inicie sesión como ADMIN o DEVELOPER y use Inventario > Configurar inventario inicial; revise las recetas y reabastezca las cantidades reales antes de registrar pedidos.
+
+Estos archivos contienen los antiguos datos de ejemplo del catálogo y mesas. No son una copia de la base actual y no incluyen usuarios, contraseñas, pedidos, recetas ni existencias. Los datos del negocio durante la ejecución se consultan únicamente en MongoDB.

@@ -1,24 +1,23 @@
 package ec.edu.espe.saborcode.view;
-import ec.edu.espe.saborcode.dao.RestaurantDAO;
 
 import ec.edu.espe.saborcode.controller.MenuController;
 import ec.edu.espe.saborcode.controller.OrderController;
+import ec.edu.espe.saborcode.dao.RestaurantDAO;
 import ec.edu.espe.saborcode.model.*;
 import ec.edu.espe.saborcode.service.*;
-import org.bson.Document;
-import java.util.Map;
-import java.util.LinkedHashMap;
-import java.util.HashMap;
 import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import javax.swing.*;
+import org.bson.Document;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class FrmMain extends javax.swing.JFrame {
@@ -39,22 +38,52 @@ public class FrmMain extends javax.swing.JFrame {
         this.orderController = new OrderController(session);
         this.username = session == null ? "Sin sesión" : session.getUsername();
         initComponents();
-        lblSession.setText("Sesión: " + username + (session == null ? "" : " | " + session.getRole()) + " | MongoDB Atlas");
+        lblSession.setText("Sesión: " + username +(session == null ? "" : " | " + session.getRole()) + " | MongoDB Atlas");
         applyPermissions();
-        if(session!=null&&session.getCustomerOrder()!=null)installDinerActions();
+        if (session != null && session.getCustomerOrder() != null) {
+            installDinerActions();
+        }
         setLocationRelativeTo(null);
         setMinimumSize(new Dimension(660, 440));
-        if (session != null) runAction(Permission.MENU, () -> { catalog(); return allowed(Permission.TABLE_VIEW) ? refreshTables() : showCatalog(); });
+        if (session != null) {
+            runAction(Permission.MENU,() -> {
+                catalog();
+                return allowed(Permission.TABLE_VIEW) ? refreshTables() : showCatalog();
+            });
+        }
     }
 
-    private void installDinerActions(){
-        java.awt.Container old=getContentPane();JPanel panel=new JPanel(new java.awt.BorderLayout());JPanel buttons=new JPanel(new GridLayout(1,5,5,5));
-        String[] labels={"Ver menú","Realizar pedido","Mi cuenta","Solicitar cuenta","Llamar al mesero"};
-        java.awt.event.ActionListener[] actions={e->itmCatalog.doClick(),e->itmAddDish.doClick(),e->itmViewOrder.doClick(),e->runAction(Permission.CALL_CREATE,()->{Order o=chooseOrder("Solicitar cuenta",true);orderController.call(o.getId(),"Solicitar cuenta");display("Atención","Solicitud de cuenta enviada.");return null;}),e->itmCall.doClick()};
-        for(int i=0;i<labels.length;i++){JButton b=new JButton(labels[i]);b.addActionListener(actions[i]);buttons.add(b);}
-        buttons.setBorder(BorderFactory.createEmptyBorder(10,12,0,12));setContentPane(panel);panel.add(buttons,java.awt.BorderLayout.NORTH);panel.add(old,java.awt.BorderLayout.CENTER);pack();
+    private void installDinerActions() {
+        java.awt.Container old = getContentPane();
+        JPanel panel = new JPanel(new java.awt.BorderLayout());
+        JPanel buttons = new JPanel(new GridLayout(1, 5, 5, 5));
+        String[] labels = {
+            "Ver menú", "Realizar pedido", "Mi cuenta", "Solicitar cuenta", "Llamar al mesero"
+        };
+        java.awt.event.ActionListener[] actions = {
+            e -> itmCatalog.doClick(), e -> itmAddDish.doClick(), e -> itmViewOrder.doClick(), e -> runAction(Permission.CALL_CREATE,() -> {
+                Order o = chooseOrder("Solicitar cuenta", true);
+                orderController.call(o.getId(), "Solicitar cuenta");
+                display("Atención", "Solicitud de cuenta enviada.");
+                return null;
+            }), e -> itmCall.doClick()
+        };
+        for (int i = 0; i<labels.length; i++) {
+            JButton b = new JButton(labels[i]);
+            b.addActionListener(actions[i]);
+            buttons.add(b);
+        }
+        buttons.setBorder(BorderFactory.createEmptyBorder(10, 12, 0, 12));
+        setContentPane(panel);
+        panel.add(buttons, java.awt.BorderLayout.NORTH);
+        panel.add(old, java.awt.BorderLayout.CENTER);
+        pack();
     }
-    private boolean allowed(Permission p) { return AuthorizationService.has(session,p); }
+
+    private boolean allowed(Permission p) {
+        return AuthorizationService.has(session, p);
+    }
+
     private void applyPermissions() {
         itmTables.setEnabled(allowed(Permission.TABLE_VIEW));
         itmOpenTable.setEnabled(allowed(Permission.TABLE_MANAGE));
@@ -84,27 +113,69 @@ public class FrmMain extends javax.swing.JFrame {
         itmCall.setEnabled(allowed(Permission.CALL_CREATE));
         itmAttend.setEnabled(allowed(Permission.CALL_ATTEND));
         itmSystemInfo.setEnabled(allowed(Permission.SYSTEM));
-        for(JMenu menu:List.of(mnuTables,mnuOrders,mnuKitchen,mnuInventory,mnuAttention,mnuAdmin,mnuProducts)) {
-            boolean enabled=false;
-            for(int i=0;i<menu.getItemCount();i++) if(menu.getItem(i)!=null && menu.getItem(i).isEnabled()) enabled=true;
+        for (JMenu menu:List.of(mnuTables, mnuOrders, mnuKitchen, mnuInventory, mnuAttention, mnuAdmin, mnuProducts)) {
+            boolean enabled = false;
+            for (int i = 0; i<menu.getItemCount(); i++) {
+                if (menu.getItem(i) != null && menu.getItem(i).isEnabled()) {
+                    enabled = true;
+                }
+            }
             menu.setEnabled(enabled);
         }
     }
-    private List<UnitSelection> plainUnits(int qty) { return java.util.Collections.nCopies(qty,new UnitSelection("",List.of(),Map.of())); }
+
+    private List<UnitSelection> plainUnits(int qty) {
+        return java.util.Collections.nCopies(qty, new UnitSelection("", List.of(), Map.of()));
+    }
+
     private Void showOperations(String mode) throws IOException {
-        FrmOperations form=new FrmOperations(session,mode); operationForms.add(form); form.setLocationRelativeTo(this);form.setVisible(true);return null;
+        FrmOperations form = new FrmOperations(session, mode);
+        operationForms.add(form);
+        form.setLocationRelativeTo(this);
+        form.setVisible(true);
+        return null;
     }
+
     private Void setupInventory() throws IOException {
-        if(confirm("Crear recetas sugeridas de una porción y existencias iniciales de cero? No sobrescribe datos existentes.")) {InventoryService.setup(session,catalog());display("Inventario configurado","Revise las recetas y reabastezca las existencias antes de registrar pedidos.");}return null;
+        if (confirm("¿Crear recetas sugeridas pendientes de revisión y existencias iniciales de cero? No sobrescribe datos existentes.")) {
+            InventoryService.setup(session);
+            display("Inventario configurado", "Guarde las recetas pendientes desde Gestionar recetas y reabastezca las existencias antes de registrar pedidos.");
+        }
+        return null;
     }
-    private Void tableCode() throws IOException {return refreshTables();}
+
+    private Void tableCode() throws IOException {
+        return refreshTables();
+    }
+
     private Void callWaiter() throws IOException {
-        Order order=chooseOrder("Solicitar atención",true);
-        String reason=choose("Llamar al mesero","Motivo:",List.of("Tomar pedido","Solicitar cuenta","Consultar sobre el menú","Solicitar servicio adicional","Otra solicitud"),x->x);
-        orderController.call(order.getId(),reason);display("Atención","Solicitud enviada a los meseros de la mesa "+order.getTableNumber());return null;
+        Order order = chooseOrder("Solicitar atención", true);
+        String reason = choose("Llamar al mesero", "Motivo:", List.of("Tomar pedido", "Solicitar cuenta", "Consultar sobre el menú", "Solicitar servicio adicional", "Otra solicitud"), x -> x);
+        orderController.call(order.getId(), reason);
+        display("Atención", "Solicitud enviada a los meseros de la mesa "+order.getTableNumber());
+        return null;
     }
-    private Void myCalls() throws IOException {StringBuilder b=new StringBuilder();for(Document d:orderController.calls()){String reason=d.getString("reason");String state=switch(java.util.Objects.toString(d.getString("state"),"")){case "PENDING"->"Pendiente";case "ATTENDING"->"En atención";case "DONE"->"Atendida";default->"Sin estado";};b.append("Consultar disponibilidad".equals(reason)?"Consultar sobre el menú":reason).append(" | ").append(state).append(" | ").append(ec.edu.espe.saborcode.util.DateUtil.format(d.get("createdAt"))).append("\n");}display("Mis solicitudes",b.isEmpty()?"No tiene solicitudes registradas.":b.toString());return null;}
-    private Void systemInfo() throws IOException {display("Diagnóstico","Versión: SaborCodeV1.3.0\nBase: SaborCode\nJava: "+System.getProperty("java.version")+"\nSesión: "+session.getRole());return null;}
+
+    private Void myCalls() throws IOException {
+        StringBuilder b = new StringBuilder();
+        for (Document d:orderController.calls()) {
+            String reason = d.getString("reason");
+            String state = switch (java.util.Objects.toString(d.getString("state"), "")) {
+                case "PENDING" -> "Pendiente";
+                case "ATTENDING" -> "En atención";
+                case "DONE" -> "Atendida";
+                default -> "Sin estado";
+            };
+            b.append("Consultar disponibilidad".equals(reason)?"Consultar sobre el menú":reason).append(" | ").append(state).append(" | ").append(ec.edu.espe.saborcode.util.DateUtil.format(d.get("createdAt"))).append("\n");
+        }
+        display("Mis solicitudes", b.isEmpty()?"No tiene solicitudes registradas.":b.toString());
+        return null;
+    }
+
+    private Void systemInfo() throws IOException {
+        display("Diagnóstico", "Versión: SaborCodeV1.3.0\nBase: SaborCode\nJava: "+System.getProperty("java.version")+"\nSesión: "+session.getRole());
+        return null;
+    }
 
     private void runAction(Permission permission, java.util.concurrent.Callable<Void> action) {
         try {
@@ -137,20 +208,33 @@ public class FrmMain extends javax.swing.JFrame {
 
     private Void refreshTables() throws IOException {
         List<Table> tables = orderController.tables();
-        StringBuilder text = new StringBuilder();
-        long free = tables.stream().filter(t -> t.getCurrentOrder() == null).count();
-        text.append("Mesas libres: ").append(free).append("   |   Ocupadas: ").append(tables.size() - free).append("\n\n");
-        for (Table t : tables) {
-            text.append(t).append("\n");
-            if (t.getCurrentOrder() != null) {
-                Order o = t.getCurrentOrder();
-                text.append("    Pedido #").append(o.getId()).append(o.isPaid() ? " | Pagado" : " | Pendiente").append(" | ").append(money(o.calculateTotal())).append("\n");
-            }
+        long free = tables.stream().filter(table -> table.getCurrentOrder() == null).count();
+        lblSection.setText("Estado del restaurante — " + free + " libres / "
+                + (tables.size() - free) + " ocupadas");
+        JPanel grid = new JPanel(new GridLayout(0, 3, 12, 12));
+        grid.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        for (Table table : tables) {
+            grid.add(createTableTile(table));
         }
-        lblSection.setText("Estado del restaurante — "+free+" libres / "+(tables.size()-free)+" ocupadas");
-        JPanel grid=new JPanel(new GridLayout(0,3,12,12));grid.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
-        for(Table t:tables){Order o=t.getCurrentOrder();JPanel tile=new JPanel(new GridLayout(0,1,4,4));tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(o==null?new java.awt.Color(40,135,80):new java.awt.Color(170,65,50),2),BorderFactory.createEmptyBorder(12,12,12,12)));tile.add(new JLabel("Mesa "+t.getTableNumber(),SwingConstants.CENTER));tile.add(new JLabel("Capacidad: "+t.getCapacity(),SwingConstants.CENTER));tile.add(new JLabel(o==null?"Disponible":o.isPaid()?"Pagada — liberar":"Ocupada — "+money(o.calculateTotal()),SwingConstants.CENTER));grid.add(tile);}scrollContent.setViewportView(grid);lblStatus.setText("Datos consultados en MongoDB.");
+        scrollContent.setViewportView(grid);
+        lblStatus.setText("Datos consultados en MongoDB.");
         return null;
+    }
+
+    private JPanel createTableTile(Table table) {
+        Order order = table.getCurrentOrder();
+        JPanel tile = new JPanel(new GridLayout(0, 1, 4, 4));
+        java.awt.Color borderColor = order == null
+                ? new java.awt.Color(40, 135, 80) : new java.awt.Color(170, 65, 50);
+        tile.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(borderColor, 2),
+                BorderFactory.createEmptyBorder(12, 12, 12, 12)));
+        tile.add(new JLabel("Mesa " + table.getTableNumber(), SwingConstants.CENTER));
+        tile.add(new JLabel("Capacidad: " + table.getCapacity(), SwingConstants.CENTER));
+        String status = order == null ? "Disponible"
+                : order.isPaid() ? "Pagada — liberar" : "Ocupada — " + money(order.calculateTotal());
+        tile.add(new JLabel(status, SwingConstants.CENTER));
+        return tile;
     }
 
     private int chooseIndex(String title, String prompt, List<String> labels) {
@@ -173,24 +257,36 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Table chooseTable(String title, java.util.function.Predicate<Table> filter) throws IOException {
-        List<Table> tables = orderController.tables().stream().filter(table -> session.getCustomerOrder() == null || (table.getCurrentOrder()!=null && table.getCurrentOrder().getId()==session.getCustomerOrder())).filter(filter).toList();
+        List<Table> tables = orderController.tables().stream().filter(table -> session.getCustomerOrder() == null ||(table.getCurrentOrder() != null && table.getCurrentOrder().getId() == session.getCustomerOrder())).filter(filter).toList();
         return choose(title, "Seleccione una mesa:", tables, Table::toString);
     }
 
     private Order chooseOrder(String title, boolean unpaid) throws IOException {
-        if(session.getCustomerOrder()!=null){List<Table> own=orderController.tables();if(own.isEmpty()||own.getFirst().getCurrentOrder()==null||(unpaid&&own.getFirst().getCurrentOrder().isPaid()))throw new IOException("La cuenta de mesa no está abierta.");return own.getFirst().getCurrentOrder();}
-        Table t = chooseTable(title, table -> table.getCurrentOrder() != null && (!unpaid || !table.getCurrentOrder().isPaid()));
-        AuthorizationService.requireOrder(session,t.getCurrentOrder().getId());
+        if (session.getCustomerOrder() != null) {
+            List<Table> own = orderController.tables();
+            if (own.isEmpty() || own.getFirst().getCurrentOrder() == null ||(unpaid && own.getFirst().getCurrentOrder().isPaid())) {
+                throw new IOException("La cuenta de mesa no está abierta.");
+            }
+            return own.getFirst().getCurrentOrder();
+        }
+        Table t = chooseTable(title, table -> table.getCurrentOrder() != null &&(!unpaid || !table.getCurrentOrder().isPaid()));
+        AuthorizationService.requireOrder(session, t.getCurrentOrder().getId());
         return t.getCurrentOrder();
     }
 
     private int quantity(String title) {
         JSpinner amount = new JSpinner(new SpinnerNumberModel(1, 1, 100, 1));
-        if (JOptionPane.showConfirmDialog(this, new Object[]{"Cantidad:", amount}, title, JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+        if (JOptionPane.showConfirmDialog(this, new Object[] {
+            "Cantidad:", amount
+        }, title, JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             throw new java.util.concurrent.CancellationException();
         }
-        try { amount.commitEdit(); } catch (java.text.ParseException ex) { throw new IllegalArgumentException("Cantidad inválida."); }
-        return ((Number) amount.getValue()).intValue();
+        try {
+            amount.commitEdit();
+        } catch (java.text.ParseException ex) {
+            throw new IllegalArgumentException("Cantidad inválida.");
+        }
+        return((Number) amount.getValue()).intValue();
     }
 
     private boolean confirm(String message) {
@@ -210,20 +306,30 @@ public class FrmMain extends javax.swing.JFrame {
     private Void showCatalog() throws IOException {
         MenuController c = catalog();
         StringBuilder text = new StringBuilder("PLATOS\n");
-        for (Dish d : c.getMenu()) text.append(d).append("\n");
+        for (Dish d : c.getMenu()) {
+            text.append(d).append("\n");
+        }
         text.append("\nBEBIDAS\n");
-        for (Drink d : c.getDrinksMenu()) text.append(d.getId()).append(". ").append(d.getName()).append(" - ").append(money(d.getPrice())).append("\n");
+        for (Drink d : c.getDrinksMenu()) {
+            text.append(d.getId()).append(". ").append(d.getName()).append(" - ").append(money(d.getPrice())).append("\n");
+        }
         text.append("\nPORCIONES EXTRAS\n");
-        for (ExtraPortion e : c.getExtraPortionsMenu()) text.append(e.getId()).append(". ").append(e.getName()).append(" - ").append(money(e.getPrice())).append("\n");
+        for (ExtraPortion e : c.getExtraPortionsMenu()) {
+            text.append(e.getId()).append(". ").append(e.getName()).append(" - ").append(money(e.getPrice())).append("\n");
+        }
         text.append("\nACOMPAÑAMIENTOS DE CORTESÍA\n");
-        for (Side s : c.getSidesMenu()) text.append(s.getName()).append("\n");
+        for (Side s : c.getSidesMenu()) {
+            text.append(s.getName()).append("\n");
+        }
         text.append("\nPRESAS DE POLLO\n");
-        for (ChickenPiece p : c.getChickenPiecesMenu()) text.append(p).append("\n");
+        for (ChickenPiece p : c.getChickenPiecesMenu()) {
+            text.append(p).append("\n");
+        }
         display("Catálogo del restaurante", text.toString());
         return null;
     }
 
-    private OrderDetail configureDish(JDialog parent,MenuController c, Dish dish, int qty) throws IOException {
+    private OrderDetail configureDish(JDialog parent, MenuController c, Dish dish, int qty) throws IOException {
         configuredUnits = new ArrayList<>();
         List<String> pieces = new ArrayList<>();
         List<String> removed = new ArrayList<>();
@@ -232,16 +338,20 @@ public class FrmMain extends javax.swing.JFrame {
             JPanel panel = new JPanel(new GridLayout(0, 1, 3, 3));
             panel.add(new JLabel(dish.getName() + " | Unidad " + i + " de " + qty));
             JComboBox<String> piece = new JComboBox<>(c.getChickenPiecesMenu().stream().map(ChickenPiece::getName).toArray(String[]::new));
-            boolean needsPiece = CatalogService.needsPiece("dishes",dish.getId());
+            boolean needsPiece = CatalogService.needsPiece("dishes", dish.getId());
             if (needsPiece) {
-                if (piece.getItemCount() == 0) throw new IllegalStateException("No hay presas disponibles en el catálogo.");
+                if (piece.getItemCount() == 0) {
+                    throw new IllegalStateException("No hay presas disponibles en el catálogo.");
+                }
                 panel.add(new JLabel("Presa de pollo:"));
                 panel.add(piece);
             }
             panel.add(new JLabel("Marque los ingredientes que desea retirar:"));
             List<JCheckBox> checks = new ArrayList<>();
-            for (String name : (dish.getDescription() == null ? "" : dish.getDescription()).split(",")) {
-                if (name.isBlank()) continue;
+            for (String name :(dish.getDescription() == null ? "" : dish.getDescription()).split(",")) {
+                if (name.isBlank()) {
+                    continue;
+                }
                 JCheckBox check = new JCheckBox(name.trim());
                 checks.add(check);
                 panel.add(check);
@@ -262,66 +372,265 @@ public class FrmMain extends javax.swing.JFrame {
                 throw new java.util.concurrent.CancellationException();
             }
             List<String> without = checks.stream().filter(JCheckBox::isSelected).map(JCheckBox::getText).toList();
-            String chosenPiece = needsPiece ? (String) piece.getSelectedItem() : "";
-            if (!chosenPiece.isEmpty()) pieces.add("Unidad #" + i + ": " + chosenPiece);
-            if (!without.isEmpty()) removed.add("Unidad #" + i + " (" + dish.getName() + "): " + String.join(", ", without));
+            String chosenPiece = needsPiece ?(String) piece.getSelectedItem() : "";
+            if (!chosenPiece.isEmpty()) {
+                pieces.add("Unidad #" + i + ": " + chosenPiece);
+            }
+            if (!without.isEmpty()) {
+                removed.add("Unidad #" + i + " (" + dish.getName() + "): " + String.join(", ", without));
+            }
             List<String> sides = new ArrayList<>();
-            Map<String,Integer> sideMap=new LinkedHashMap<>();
+            Map<String, Integer> sideMap = new LinkedHashMap<>();
             for (int j = 0; j < quantities.size(); j++) {
                 JSpinner spinner = quantities.get(j);
-                try { spinner.commitEdit(); } catch (java.text.ParseException ex) { throw new IllegalArgumentException("Cantidad de acompañamiento inválida."); }
-                int amount = ((Number) spinner.getValue()).intValue();
-                if (amount > 0) { sides.add(amount + "x " + c.getSidesMenu().get(j).getName()); sideMap.put(c.getSidesMenu().get(j).getName(),amount); }
+                try {
+                    spinner.commitEdit();
+                } catch (java.text.ParseException ex) {
+                    throw new IllegalArgumentException("Cantidad de acompañamiento inválida.");
+                }
+                int amount =((Number) spinner.getValue()).intValue();
+                if (amount > 0) {
+                    sides.add(amount + "x " + c.getSidesMenu().get(j).getName());
+                    sideMap.put(c.getSidesMenu().get(j).getName(), amount);
+                }
             }
-            configuredUnits.add(new UnitSelection(chosenPiece,without,sideMap));
+            configuredUnits.add(new UnitSelection(chosenPiece, without, sideMap));
             summary.append("\n      -> Unidad #").append(i).append(" (").append(dish.getName()).append("):");
-            if (!chosenPiece.isEmpty()) summary.append(" Presa: ").append(chosenPiece).append(";");
-            if (!without.isEmpty()) summary.append(" Sin: ").append(String.join(", ", without)).append(";");
-            if (!sides.isEmpty()) summary.append(" Condimentos: ").append(String.join(", ", sides)).append(";");
-            if (chosenPiece.isEmpty() && without.isEmpty() && sides.isEmpty()) summary.append(" Normal");
+            if (!chosenPiece.isEmpty()) {
+                summary.append(" Presa: ").append(chosenPiece).append(";");
+            }
+            if (!without.isEmpty()) {
+                summary.append(" Sin: ").append(String.join(", ", without)).append(";");
+            }
+            if (!sides.isEmpty()) {
+                summary.append(" Condimentos: ").append(String.join(", ", sides)).append(";");
+            }
+            if (chosenPiece.isEmpty() && without.isEmpty() && sides.isEmpty()) {
+                summary.append(" Normal");
+            }
         }
         return new OrderDetail(dish, qty, String.join(" | ", pieces), String.join(" | ", removed), summary.toString());
     }
 
-    private record Selection<T>(T product,int quantity) {}
-    private <T> Selection<T> selectProduct(JDialog parent,String title,List<T> values,java.util.function.Function<T,String> label,T previous,int oldQty){
-        List<T> options=previous==null?values:List.of(previous);if(options.isEmpty())throw new IllegalArgumentException("No hay productos disponibles.");
-        JComboBox<String> products=new JComboBox<>(options.stream().map(label).toArray(String[]::new));products.setEnabled(previous==null);JSpinner qty=new JSpinner(new SpinnerNumberModel(oldQty,1,100,1));JPanel panel=new JPanel(new GridLayout(0,1,4,4));panel.add(new JLabel("Producto:"));panel.add(products);panel.add(new JLabel("Cantidad:"));panel.add(qty);
-        if(JOptionPane.showConfirmDialog(parent,panel,title,JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)!=JOptionPane.OK_OPTION)throw new java.util.concurrent.CancellationException();try{qty.commitEdit();}catch(java.text.ParseException ex){throw new IllegalArgumentException("Cantidad inválida.");}return new Selection<>(options.get(products.getSelectedIndex()),((Number)qty.getValue()).intValue());
+    private record Selection<T>(T product, int quantity) {
     }
-    private CartLine selectLine(JDialog parent,MenuController c,String kind,CartLine previous) throws IOException {
-        int oldQty=previous==null?1:previous.quantity();
-        return switch(kind){
-            case "details"->{var selection=selectProduct(parent,"Agregar plato",c.getMenu(),d->d.getName()+" - "+money(d.getPrice()),previous==null?null:((OrderDetail)previous.item()).getDish(),oldQty);OrderDetail d=configureDish(parent,c,selection.product(),selection.quantity());yield new CartLine(d,configuredUnits);}
-            case "extraPortions"->{var selection=selectProduct(parent,"Agregar extra",c.getExtraPortionsMenu(),e->e.getName()+" - "+money(e.getPrice()),previous==null?null:(ExtraPortion)previous.item(),oldQty);ExtraPortion extra=selection.product();int qty=selection.quantity();List<String> pieces=new ArrayList<>();List<UnitSelection> units=new ArrayList<>();if(CatalogService.needsPiece("extraPortions",extra.getId()))for(int i=1;i<=qty;i++){String[] options=c.getChickenPiecesMenu().stream().map(ChickenPiece::getName).toArray(String[]::new);if(options.length==0)throw new IOException("No hay presas disponibles.");String piece=(String)JOptionPane.showInputDialog(parent,"Seleccione la presa "+i,"Presa extra",JOptionPane.PLAIN_MESSAGE,null,options,options[0]);if(piece==null)throw new java.util.concurrent.CancellationException();pieces.add("Extra #"+i+": "+piece);units.add(new UnitSelection(piece,List.of(),Map.of()));}if(units.isEmpty())units=plainUnits(qty);yield new CartLine(new ExtraPortion(extra,qty,String.join(" | ",pieces)),units);}
-            case "drinks"->{var selection=selectProduct(parent,"Agregar bebida",c.getDrinksMenu(),d->d.getName()+" - "+money(d.getPrice()),previous==null?null:(Drink)previous.item(),oldQty);yield new CartLine(new Drink(selection.product(),selection.quantity()),plainUnits(selection.quantity()));}
-            case "sides"->{var selection=selectProduct(parent,"Acompañamientos",c.getSidesMenu(),Side::getName,previous==null?null:(Side)previous.item(),oldQty);yield new CartLine(new Side(selection.product(),selection.quantity()),plainUnits(selection.quantity()));}
-            default->throw new IOException("Categoría inválida.");};
+
+    private <T> Selection<T> selectProduct(JDialog parent, String title, List<T> values, java.util.function.Function<T, String> label, T previous, int oldQty) {
+        List<T> options = previous == null?values:List.of(previous);
+        if (options.isEmpty()) {
+            throw new IllegalArgumentException("No hay productos disponibles.");
+        }
+        JComboBox<String> products = new JComboBox<>(options.stream().map(label).toArray(String[]::new));
+        products.setEnabled(previous == null);
+        JSpinner qty = new JSpinner(new SpinnerNumberModel(oldQty, 1, 100, 1));
+        JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
+        panel.add(new JLabel("Producto:"));
+        panel.add(products);
+        panel.add(new JLabel("Cantidad:"));
+        panel.add(qty);
+        if (JOptionPane.showConfirmDialog(parent, panel, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            throw new java.util.concurrent.CancellationException();
+        }
+        try {
+            qty.commitEdit();
+        } catch (java.text.ParseException ex) {
+            throw new IllegalArgumentException("Cantidad inválida.");
+        }
+        return new Selection<>(options.get(products.getSelectedIndex()),((Number) qty.getValue()).intValue());
     }
+
+    private CartLine selectLine(JDialog parent, MenuController c, String kind, CartLine previous) throws IOException {
+        int oldQty = previous == null?1:previous.quantity();
+        return switch (kind) {
+            case "details" -> {
+                var selection = selectProduct(parent, "Agregar plato", c.getMenu(), d -> d.getName()+" - "+money(d.getPrice()), previous == null?null:((OrderDetail) previous.item()).getDish(), oldQty);
+                OrderDetail d = configureDish(parent, c, selection.product(), selection.quantity());
+                yield new CartLine(d, configuredUnits);
+            }
+            case "extraPortions" -> {
+                var selection = selectProduct(parent, "Agregar extra", c.getExtraPortionsMenu(), e -> e.getName()+" - "+money(e.getPrice()), previous == null?null:(ExtraPortion) previous.item(), oldQty);
+                ExtraPortion extra = selection.product();
+                int qty = selection.quantity();
+                List<String> pieces = new ArrayList<>();
+                List<UnitSelection> units = new ArrayList<>();
+                if (CatalogService.needsPiece("extraPortions", extra.getId())) {
+                    for (int i = 1; i <= qty; i++) {
+                        String[] options = c.getChickenPiecesMenu().stream().map(ChickenPiece::getName).toArray(String[]::new);
+                        if (options.length == 0) {
+                            throw new IOException("No hay presas disponibles.");
+                        }
+                        String piece =(String) JOptionPane.showInputDialog(parent, "Seleccione la presa "+i, "Presa extra", JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+                        if (piece == null) {
+                            throw new java.util.concurrent.CancellationException();
+                        }
+                        pieces.add("Extra #"+i+": "+piece);
+                        units.add(new UnitSelection(piece, List.of(), Map.of()));
+                    }
+                }
+                if (units.isEmpty()) {
+                    units = plainUnits(qty);
+                }
+                yield new CartLine(new ExtraPortion(extra, qty, String.join(" | ", pieces)), units);
+            }
+            case "drinks" -> {
+                var selection = selectProduct(parent, "Agregar bebida", c.getDrinksMenu(), d -> d.getName()+" - "+money(d.getPrice()), previous == null?null:(Drink) previous.item(), oldQty);
+                yield new CartLine(new Drink(selection.product(), selection.quantity()), plainUnits(selection.quantity()));
+            }
+            case "sides" -> {
+                var selection = selectProduct(parent, "Acompañamientos", c.getSidesMenu(), Side::getName, previous == null?null:(Side) previous.item(), oldQty);
+                yield new CartLine(new Side(selection.product(), selection.quantity()), plainUnits(selection.quantity()));
+            }
+            default -> throw new IOException("Categoría inválida.");
+        };
+    }
+
     private Void cart() throws IOException {
-        Order account=chooseOrder("Realizar pedido",true);MenuController c=catalog();List<CartLine> lines=new ArrayList<>();
-        JDialog dialog=new JDialog(this,"Realizar pedido — Mesa "+account.getTableNumber(),true);dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
-        javax.swing.table.DefaultTableModel model=new javax.swing.table.DefaultTableModel(new String[]{"Cantidad","Producto y personalización","Subtotal"},0){public boolean isCellEditable(int r,int col){return false;}};
-        JTable table=new JTable(model);table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);table.getColumnModel().getColumn(0).setPreferredWidth(75);table.getColumnModel().getColumn(1).setPreferredWidth(570);table.getColumnModel().getColumn(2).setPreferredWidth(100);
-        JLabel total=new JLabel(" ");JButton send=new JButton("Confirmar y enviar pedido"),remove=new JButton("Quitar"),edit=new JButton("Cambiar cantidad / personalizar"),detail=new JButton("Ver detalle"),cancel=new JButton("Cancelar");
-        Runnable render=()->{model.setRowCount(0);for(CartLine line:lines)model.addRow(new Object[]{line.quantity(),line.label().replace('\n',' '),money(line.subtotal())});double amount=lines.stream().mapToDouble(CartLine::subtotal).sum();total.setText("Total nuevo pedido: "+money(amount)+" | Cuenta previa: "+money(account.calculateTotal()));send.setEnabled(!lines.isEmpty());remove.setEnabled(false);edit.setEnabled(false);detail.setEnabled(false);};
-        JPanel top=new JPanel();String[] kinds={"details","drinks","extraPortions","sides"},names={"Agregar plato","Agregar bebida","Agregar extra","Agregar acompañamiento"};for(int i=0;i<kinds.length;i++){String kind=kinds[i];JButton button=new JButton(names[i]);button.addActionListener(e->{try{lines.add(selectLine(dialog,c,kind,null));render.run();}catch(java.util.concurrent.CancellationException ignored){}catch(Exception ex){JOptionPane.showMessageDialog(dialog,ec.edu.espe.saborcode.util.UiMessages.error(ex));}});top.add(button);}
-        table.getSelectionModel().addListSelectionListener(e->{boolean selected=table.getSelectedRow()>=0;remove.setEnabled(selected);edit.setEnabled(selected);detail.setEnabled(selected);});
-        remove.addActionListener(e->{int i=table.getSelectedRow();if(i>=0){lines.remove(i);render.run();}});
-        edit.addActionListener(e->{int i=table.getSelectedRow();if(i>=0)try{CartLine line=lines.get(i);lines.set(i,selectLine(dialog,c,line.kind(),line));render.run();}catch(java.util.concurrent.CancellationException ignored){}catch(Exception ex){JOptionPane.showMessageDialog(dialog,ec.edu.espe.saborcode.util.UiMessages.error(ex));}});
-        detail.addActionListener(e->{int i=table.getSelectedRow();if(i>=0){JTextArea area=new JTextArea(lines.get(i).label(),10,48);area.setEditable(false);area.setLineWrap(true);area.setWrapStyleWord(true);JOptionPane.showMessageDialog(dialog,new JScrollPane(area),"Detalle del producto",JOptionPane.PLAIN_MESSAGE);}});
-        Runnable discard=()->{if(lines.isEmpty()||JOptionPane.showConfirmDialog(dialog,"¿Descartar productos sin enviar?","Confirmar",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)dialog.dispose();};cancel.addActionListener(e->discard.run());dialog.addWindowListener(new java.awt.event.WindowAdapter(){public void windowClosing(java.awt.event.WindowEvent e){discard.run();}});
-        send.addActionListener(e->{send.setEnabled(false);try{int ticket=orderController.submit(account.getId(),lines);dialog.dispose();display("Pedido enviado","Orden #"+String.format("%04d",ticket)+" enviada a cocina.\nMesa "+account.getTableNumber()+".\nPuede realizar otro pedido cuando lo desee.");}catch(Exception ex){JOptionPane.showMessageDialog(dialog,ec.edu.espe.saborcode.util.UiMessages.error(ex),"No se envió el pedido",JOptionPane.ERROR_MESSAGE);send.setEnabled(true);}});
-        JPanel bottom=new JPanel(new java.awt.BorderLayout());JPanel buttons=new JPanel();for(JButton b:List.of(detail,edit,remove,cancel,send))buttons.add(b);bottom.add(total,java.awt.BorderLayout.NORTH);bottom.add(buttons,java.awt.BorderLayout.SOUTH);dialog.add(top,java.awt.BorderLayout.NORTH);dialog.add(new JScrollPane(table),java.awt.BorderLayout.CENTER);dialog.add(bottom,java.awt.BorderLayout.SOUTH);dialog.setSize(920,460);dialog.setLocationRelativeTo(this);render.run();dialog.setVisible(true);return null;
+        Order account = chooseOrder("Realizar pedido", true);
+        MenuController c = catalog();
+        List<CartLine> lines = new ArrayList<>();
+        JDialog dialog = new JDialog(this, "Realizar pedido — Mesa "+account.getTableNumber(), true);
+        dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        javax.swing.table.DefaultTableModel model = new javax.swing.table.DefaultTableModel(new String[] {
+            "Cantidad", "Producto y personalización", "Subtotal"
+        }, 0) {
+            public boolean isCellEditable(int r, int col) {
+                return false;
+            }
+        };
+        JTable table = new JTable(model);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getColumnModel().getColumn(0).setPreferredWidth(75);
+        table.getColumnModel().getColumn(1).setPreferredWidth(570);
+        table.getColumnModel().getColumn(2).setPreferredWidth(100);
+        JLabel total = new JLabel(" ");
+        JButton send = new JButton("Confirmar y enviar pedido"), remove = new JButton("Quitar"), edit = new JButton("Cambiar cantidad / personalizar"), detail = new JButton("Ver detalle"), cancel = new JButton("Cancelar");
+        Runnable render =() -> {
+            model.setRowCount(0);
+            for (CartLine line:lines) {
+                model.addRow(new Object[] {
+                    line.quantity(), line.label().replace('\n', ' '), money(line.subtotal())
+                });
+            }
+            double amount = lines.stream().mapToDouble(CartLine::subtotal).sum();
+            total.setText("Total nuevo pedido: "+money(amount)+" | Cuenta previa: "+money(account.calculateTotal()));
+            send.setEnabled(!lines.isEmpty());
+            remove.setEnabled(false);
+            edit.setEnabled(false);
+            detail.setEnabled(false);
+        };
+        JPanel top = new JPanel();
+        String[] kinds = {
+            "details", "drinks", "extraPortions", "sides"
+        }, names = {
+            "Agregar plato", "Agregar bebida", "Agregar extra", "Agregar acompañamiento"
+        };
+        for (int i = 0; i<kinds.length; i++) {
+            String kind = kinds[i];
+            JButton button = new JButton(names[i]);
+            button.addActionListener(e -> {
+                try {
+                    lines.add(selectLine(dialog, c, kind, null));
+                    render.run();
+                } catch (java.util.concurrent.CancellationException ignored) {
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(dialog, ec.edu.espe.saborcode.util.UiMessages.error(ex));
+                }
+            });
+            top.add(button);
+        }
+        table.getSelectionModel().addListSelectionListener(e -> {
+            boolean selected = table.getSelectedRow() >= 0;
+            remove.setEnabled(selected);
+            edit.setEnabled(selected);
+            detail.setEnabled(selected);
+        });
+        remove.addActionListener(e -> {
+            int i = table.getSelectedRow();
+            if (i >= 0) {
+                lines.remove(i);
+                render.run();
+            }
+        });
+        edit.addActionListener(e -> {
+            int i = table.getSelectedRow();
+            if (i >= 0) {
+                try {
+                    CartLine line = lines.get(i);
+                    lines.set(i, selectLine(dialog, c, line.kind(), line));
+                    render.run();
+                } catch (java.util.concurrent.CancellationException ignored) {
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(dialog, ec.edu.espe.saborcode.util.UiMessages.error(ex));
+                }
+            }
+        });
+        detail.addActionListener(e -> {
+            int i = table.getSelectedRow();
+            if (i >= 0) {
+                JTextArea area = new JTextArea(lines.get(i).label(), 10, 48);
+                area.setEditable(false);
+                area.setLineWrap(true);
+                area.setWrapStyleWord(true);
+                JOptionPane.showMessageDialog(dialog, new JScrollPane(area), "Detalle del producto", JOptionPane.PLAIN_MESSAGE);
+            }
+        });
+        Runnable discard =() -> {
+            if (lines.isEmpty() || JOptionPane.showConfirmDialog(dialog, "¿Descartar productos sin enviar?", "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                dialog.dispose();
+            }
+        };
+        cancel.addActionListener(e -> discard.run());
+        dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                discard.run();
+            }
+        });
+        send.addActionListener(e -> {
+            send.setEnabled(false);
+            try {
+                int ticket = orderController.submit(account.getId(), lines);
+                dialog.dispose();
+                display("Pedido enviado", "Orden #"+String.format("%04d", ticket)+" enviada a cocina.\nMesa "+account.getTableNumber()+".\nPuede realizar otro pedido cuando lo desee.");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, ec.edu.espe.saborcode.util.UiMessages.error(ex), "No se envió el pedido", JOptionPane.ERROR_MESSAGE);
+                send.setEnabled(true);
+            }
+        });
+        JPanel bottom = new JPanel(new java.awt.BorderLayout());
+        JPanel buttons = new JPanel();
+        for (JButton b:List.of(detail, edit, remove, cancel, send)) {
+            buttons.add(b);
+        }
+        bottom.add(total, java.awt.BorderLayout.NORTH);
+        bottom.add(buttons, java.awt.BorderLayout.SOUTH);
+        dialog.add(top, java.awt.BorderLayout.NORTH);
+        dialog.add(new JScrollPane(table), java.awt.BorderLayout.CENTER);
+        dialog.add(bottom, java.awt.BorderLayout.SOUTH);
+        dialog.setSize(920, 460);
+        dialog.setLocationRelativeTo(this);
+        render.run();
+        dialog.setVisible(true);
+        return null;
     }
-    private Void addDish() throws IOException {return cart();}
+
+    private Void addDish() throws IOException {
+        return cart();
+    }
 
     private String describeOrder(Order order) {
-        StringBuilder text = new StringBuilder("Pedido #" + order.getId() + " | Mesa " + order.getTableNumber() + " | " + (order.isPaid() ? "Pagado" : "Pendiente") + "\n\n");
-        for (OrderDetail d : order.getDetails()) text.append("Plato: ").append(d).append("\n");
-        for (ExtraPortion e : order.getExtraPortions()) text.append("Extra: ").append(e).append("\n");
-        for (Drink d : order.getDrinks()) text.append("Bebida: ").append(d).append("\n");
-        for (Side s : order.getSides()) text.append("Acompañamiento: ").append(s).append("\n");
+        StringBuilder text = new StringBuilder("Pedido #" + order.getId() + " | Mesa " + order.getTableNumber() + " | " +(order.isPaid() ? "Pagado" : "Pendiente") + "\n\n");
+        for (OrderDetail d : order.getDetails()) {
+            text.append("Plato: ").append(d).append("\n");
+        }
+        for (ExtraPortion e : order.getExtraPortions()) {
+            text.append("Extra: ").append(e).append("\n");
+        }
+        for (Drink d : order.getDrinks()) {
+            text.append("Bebida: ").append(d).append("\n");
+        }
+        for (Side s : order.getSides()) {
+            text.append("Acompañamiento: ").append(s).append("\n");
+        }
         text.append("\nSubtotal: ").append(money(order.calculateSubtotal()));
 
         text.append("\nTOTAL: ").append(money(order.calculateTotal())).append("\n");
@@ -341,16 +650,40 @@ public class FrmMain extends javax.swing.JFrame {
         Order order = chooseOrder("Eliminar artículo", true);
         List<String> labels = new ArrayList<>();
         List<Runnable> removals = new ArrayList<>();
-        for (OrderDetail d : order.getDetails()) { labels.add("Plato: " + d.getQuantity() + "x " + d.getDish().getName()); removals.add(() -> order.getDetails().remove(d)); }
-        for (ExtraPortion e : order.getExtraPortions()) { labels.add("Extra: " + e.getQuantity() + "x " + e.getName()); removals.add(() -> order.getExtraPortions().remove(e)); }
-        for (Drink d : order.getDrinks()) { labels.add("Bebida: " + d.getQuantity() + "x " + d.getName()); removals.add(() -> order.getDrinks().remove(d)); }
-        for (Side s : order.getSides()) { labels.add("Acompañamiento: " + s.getQuantity() + "x " + s.getName()); removals.add(() -> order.getSides().remove(s)); }
+        for (OrderDetail d : order.getDetails()) {
+            labels.add("Plato: " + d.getQuantity() + "x " + d.getDish().getName());
+            removals.add(() -> order.getDetails().remove(d));
+        }
+        for (ExtraPortion e : order.getExtraPortions()) {
+            labels.add("Extra: " + e.getQuantity() + "x " + e.getName());
+            removals.add(() -> order.getExtraPortions().remove(e));
+        }
+        for (Drink d : order.getDrinks()) {
+            labels.add("Bebida: " + d.getQuantity() + "x " + d.getName());
+            removals.add(() -> order.getDrinks().remove(d));
+        }
+        for (Side s : order.getSides()) {
+            labels.add("Acompañamiento: " + s.getQuantity() + "x " + s.getName());
+            removals.add(() -> order.getSides().remove(s));
+        }
         int i = chooseIndex("Eliminar artículo", "Seleccione el artículo que desea retirar:", labels);
         if (confirm("Eliminar " + labels.get(i) + "?")) {
-            int index=i; String kind="details";
-            if(index>=order.getDetails().size()){index-=order.getDetails().size();kind="extraPortions";if(index>=order.getExtraPortions().size()){index-=order.getExtraPortions().size();kind="drinks";if(index>=order.getDrinks().size()){index-=order.getDrinks().size();kind="sides";}}}
+            int index = i;
+            String kind = "details";
+            if (index >= order.getDetails().size()) {
+                index -= order.getDetails().size();
+                kind = "extraPortions";
+                if (index >= order.getExtraPortions().size()) {
+                    index -= order.getExtraPortions().size();
+                    kind = "drinks";
+                    if (index >= order.getDrinks().size()) {
+                        index -= order.getDrinks().size();
+                        kind = "sides";
+                    }
+                }
+            }
             removals.get(i).run();
-            orderController.remove(order,kind,index);
+            orderController.remove(order, kind, index);
             showOrder(order);
         }
         return null;
@@ -378,7 +711,9 @@ public class FrmMain extends javax.swing.JFrame {
         Table t = chooseTable("Liberar mesa", table -> table.getCurrentOrder() != null);
         Order order = t.getCurrentOrder();
         boolean empty = order.getDetails().isEmpty() && order.getDrinks().isEmpty() && order.getExtraPortions().isEmpty() && order.getSides().isEmpty();
-        if (!order.isPaid() && !empty) throw new IllegalArgumentException("La mesa tiene una cuenta pendiente. Registre el pago antes de liberarla.");
+        if (!order.isPaid() && !empty) {
+            throw new IllegalArgumentException("La mesa tiene una cuenta pendiente. Registre el pago antes de liberarla.");
+        }
         if (confirm((empty && !order.isPaid() ? "Cancelar pedido vacío y liberar mesa " : "Liberar mesa ") + t.getTableNumber() + "?")) {
             orderController.release(order);
             refreshTables();
@@ -417,35 +752,67 @@ public class FrmMain extends javax.swing.JFrame {
         double subtotal = manager.calculateSubtotalSum(orders);
         double total = manager.calculateTotalSum(orders);
         String text = "Pedidos pagados: " + orders.size() + "\nSubtotal: " + money(subtotal) + "\nTotal: " + money(total);
-        if (save) text += "\n\nReporte guardado en MongoDB: " + manager.generateDailySalesReport(orders);
+        if (save) {
+            text += "\n\nReporte guardado en MongoDB: " + manager.generateDailySalesReport(orders);
+        }
         display(save ? "Reporte de ventas" : "Ventas del día", text);
         return null;
     }
 
     private Void endDay() throws IOException {
         Manager.requireAdmin(session);
-        if(orderController.tables().stream().anyMatch(table->table.getCurrentOrder()!=null)||OrderService.kitchen(session).stream().anyMatch(d->!List.of("DELIVERED","CANCELLED").contains(d.getString("state"))))throw new IOException("Hay mesas abiertas u órdenes pendientes. Complete los pedidos y libere las mesas antes de finalizar la jornada.");
-        java.time.LocalDate day=ec.edu.espe.saborcode.util.DateUtil.today();ReportData report=ReportService.generate(session,"Ventas",day,day,"");
-        JCheckBox pdf=new JCheckBox("Guardar PDF",true),excel=new JCheckBox("Guardar Excel");
-        JPanel panel=new JPanel(new GridLayout(0,1,4,4));panel.add(new JLabel(report.summary()));panel.add(new JLabel("El reporte se guardará en MongoDB. Elija las copias locales:"));panel.add(pdf);panel.add(excel);
-        if(JOptionPane.showConfirmDialog(this,panel,"Finalizar jornada",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)!=JOptionPane.OK_OPTION)return null;
-        if(pdf.isSelected()&&!ReportExportDialog.export(this,report,"pdf"))return null;
-        if(excel.isSelected()&&!ReportExportDialog.export(this,report,"xlsx"))return null;
-        if(orderController.tables().stream().anyMatch(table->table.getCurrentOrder()!=null)||OrderService.kitchen(session).stream().anyMatch(d->!List.of("DELIVERED","CANCELLED").contains(d.getString("state"))))throw new IOException("Se abrió una mesa o ingresó una orden. No se cerró la jornada; vuelva a generar el reporte.");
-        ReportData latest=ReportService.generate(session,"Ventas",day,day,"");if(!latest.rows().equals(report.rows()))throw new IOException("Las ventas cambiaron mientras se exportaba. Genere nuevamente el reporte antes de cerrar.");
-        ReportService.save(session,report);JOptionPane.showMessageDialog(this,"Reporte de jornada guardado en MongoDB.");closeWindows();System.exit(0);return null;
+        if (orderController.tables().stream().anyMatch(table -> table.getCurrentOrder() != null) || OrderService.kitchen(session).stream().anyMatch(d -> !List.of("DELIVERED", "CANCELLED").contains(d.getString("state")))) {
+            throw new IOException("Hay mesas abiertas u órdenes pendientes. Complete los pedidos y libere las mesas antes de finalizar la jornada.");
+        }
+        java.time.LocalDate day = ec.edu.espe.saborcode.util.DateUtil.today();
+        ReportData report = ReportService.generate(session, "Ventas", day, day, "");
+        JCheckBox pdf = new JCheckBox("Guardar PDF", true), excel = new JCheckBox("Guardar Excel");
+        JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
+        panel.add(new JLabel(report.summary()));
+        panel.add(new JLabel("El reporte se guardará en MongoDB. Elija las copias locales:"));
+        panel.add(pdf);
+        panel.add(excel);
+        if (JOptionPane.showConfirmDialog(this, panel, "Finalizar jornada", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return null;
+        }
+        if (pdf.isSelected() && !ReportExportDialog.export(this, report, "pdf")) {
+            return null;
+        }
+        if (excel.isSelected() && !ReportExportDialog.export(this, report, "xlsx")) {
+            return null;
+        }
+        if (orderController.tables().stream().anyMatch(table -> table.getCurrentOrder() != null) || OrderService.kitchen(session).stream().anyMatch(d -> !List.of("DELIVERED", "CANCELLED").contains(d.getString("state")))) {
+            throw new IOException("Se abrió una mesa o ingresó una orden. No se cerró la jornada; vuelva a generar el reporte.");
+        }
+        ReportData latest = ReportService.generate(session, "Ventas", day, day, "");
+        if (!latest.rows().equals(report.rows())) {
+            throw new IOException("Las ventas cambiaron mientras se exportaba. Genere nuevamente el reporte antes de cerrar.");
+        }
+        ReportService.save(session, report);
+        JOptionPane.showMessageDialog(this, "Reporte de jornada guardado en MongoDB.");
+        closeWindows();
+        System.exit(0);
+        return null;
     }
 
     private void closeWindows() {
-        for(FrmOperations form:operationForms) form.dispose();
-        if (drinksForm != null) drinksForm.dispose();
-        if (usersForm != null) usersForm.dispose();
-        if (session != null) session.close();
+        for (FrmOperations form:operationForms) {
+            form.dispose();
+        }
+        if (drinksForm != null) {
+            drinksForm.dispose();
+        }
+        if (usersForm != null) {
+            usersForm.dispose();
+        }
+        if (session != null) {
+            session.close();
+        }
         dispose();
     }
 
     private void logout() {
-        if (confirm(session!=null&&session.getCustomerOrder()!=null?"Cerrar sesión? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Cerrar la sesión actual?")) {
+        if (confirm(session != null && session.getCustomerOrder() != null?"Cerrar sesión? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Cerrar la sesión actual?")) {
             FrmLogin login = new FrmLogin();
             closeWindows();
             login.setVisible(true);
@@ -453,7 +820,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void exit() {
-        if (confirm(session!=null&&session.getCustomerOrder()!=null?"Salir? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Salir de SaborCodeV1.3.0?")) {
+        if (confirm(session != null && session.getCustomerOrder() != null?"Salir? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Salir de SaborCodeV1.3.0?")) {
             closeWindows();
             System.exit(0);
         }
@@ -469,6 +836,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     @SuppressWarnings("unchecked")
+
     private void initComponents() {//GEN-BEGIN:initComponents
         lblTitle = new javax.swing.JLabel();
         lblSession = new javax.swing.JLabel();

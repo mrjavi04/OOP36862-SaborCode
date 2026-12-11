@@ -1,7 +1,7 @@
 package ec.edu.espe.saborcode.model;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Table {
@@ -29,7 +29,9 @@ public class Table {
         return status;
     }
 
-    public void setStatus(String status){this.status=status;}
+    public void setStatus(String status) {
+        this.status = status;
+    }
 
     public Order getCurrentOrder() {
         return currentOrder;

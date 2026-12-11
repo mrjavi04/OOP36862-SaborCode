@@ -1,0 +1,32 @@
+[
+  {
+    "_id": 1,
+    "name": "Mayonesa",
+    "active": true
+  },
+  {
+    "_id": 2,
+    "name": "Sal",
+    "active": true
+  },
+  {
+    "_id": 3,
+    "name": "Aji",
+    "active": true
+  },
+  {
+    "_id": 4,
+    "name": "Pimienta",
+    "active": true
+  },
+  {
+    "_id": 5,
+    "name": "Mostaza",
+    "active": true
+  },
+  {
+    "_id": 6,
+    "name": "Salsa de Tomate",
+    "active": true
+  }
+]

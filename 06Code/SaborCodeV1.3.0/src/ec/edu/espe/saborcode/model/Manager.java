@@ -1,29 +1,26 @@
-
 package ec.edu.espe.saborcode.model;
+
+import ec.edu.espe.saborcode.dao.OperationsDAO;
 import ec.edu.espe.saborcode.dao.RestaurantDAO;
 import ec.edu.espe.saborcode.dao.UserDAO;
-import ec.edu.espe.saborcode.dao.OperationsDAO;
 import ec.edu.espe.saborcode.util.PasswordUtil;
-
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
-import java.util.Base64;
-import org.bson.Document;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import org.bson.Document;
+
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Manager {
     private String name;
 
     public Manager(String name) {
-        this.name = (name != null && !name.trim().isEmpty()) ? name : "Manager";
+        this.name =(name != null && !name.trim().isEmpty()) ? name : "Manager";
     }
 
     public String getName() {
@@ -85,9 +82,15 @@ public class Manager {
         private Integer customerOrder;
         private String tableToken;
         private String accountFingerprint;
-        public boolean isClosed() { return closed; }
-        public Integer getCustomerOrder() { return customerOrder; }
-        public boolean matchesAccount(Document account){return customerOrder==null||(customerOrder.equals(account.getInteger("_id"))&&java.util.Objects.equals(tableToken,account.getString("customerToken")));}
+        public boolean isClosed() {
+            return closed;
+        }
+        public Integer getCustomerOrder() {
+            return customerOrder;
+        }
+        public boolean matchesAccount(Document account) {
+            return customerOrder == null ||(customerOrder.equals(account.getInteger("_id")) && java.util.Objects.equals(tableToken, account.getString("customerToken")));
+        }
 
         private Session(String id, String username, String role) {
             this.id = id;
@@ -95,13 +98,21 @@ public class Manager {
             this.role = role;
         }
 
-        public String getUsername() { return username; }
-        public String getRole() { return role; }
-        public void close() { closed = true; }
+        public String getUsername() {
+            return username;
+        }
+        public String getRole() {
+            return role;
+        }
+        public void close() {
+            closed = true;
+        }
     }
 
     private static String key(String username) {
-        if (username == null) throw new IllegalArgumentException("Ingrese un usuario.");
+        if (username == null) {
+            throw new IllegalArgumentException("Ingrese un usuario.");
+        }
         String value = username.trim().toLowerCase(java.util.Locale.ROOT);
         if (!value.matches("[a-z0-9._-]{3,40}") || value.equals("main")) {
             throw new IllegalArgumentException("Usuario: 3 a 40 letras sin tildes, números, puntos, guiones o guiones bajos. No use main.");
@@ -110,11 +121,17 @@ public class Manager {
     }
 
     private static Document lookup(String username) throws IOException {
-        if (username == null || username.isBlank()) return null;
+        if (username == null || username.isBlank()) {
+            return null;
+        }
         String normalized = username.trim().toLowerCase(java.util.Locale.ROOT);
         Document legacy = UserDAO.readAccountById("main");
-        if (legacy != null && username.trim().equalsIgnoreCase(legacy.getString("username"))) return legacy;
-        if (!normalized.matches("[a-z0-9._-]{3,40}") || normalized.equals("main")) return null;
+        if (legacy != null && username.trim().equalsIgnoreCase(legacy.getString("username"))) {
+            return legacy;
+        }
+        if (!normalized.matches("[a-z0-9._-]{3,40}") || normalized.equals("main")) {
+            return null;
+        }
         return UserDAO.readAccountById(normalized);
     }
 
@@ -127,13 +144,15 @@ public class Manager {
     }
 
     private static String validRole(String role) {
-        if (role==null || Role.valueOf(role) == Role.DINER) throw new IllegalArgumentException("Cliente usa sesión de mesa.");
+        if (role == null || Role.valueOf(role) == Role.DINER) {
+            throw new IllegalArgumentException("Cliente usa sesión de mesa.");
+        }
         return role;
     }
 
     private static Document newAccount(String username, char[] password, String role) throws GeneralSecurityException {
         Document account = new Document("_id", key(username)).append("username", username.trim())
-                .append("role", validRole(role)).append("active", true);
+        .append("role", validRole(role)).append("active", true);
         account.putAll(PasswordUtil.passwordFields(password));
         return account;
     }
@@ -144,24 +163,35 @@ public class Manager {
 
     public static Session login(String username, char[] password) throws IOException, GeneralSecurityException {
         Document data = lookup(username);
-        if (data == null || !active(data) || password == null || password.length > 256 || Role.fromStored(data.getString("role")) == Role.DINER) return null;
+        if (data == null || !active(data) || password == null || password.length > 256 || Role.fromStored(data.getString("role")) == Role.DINER) {
+            return null;
+        }
         if (!ALGORITHM.equals(data.getString("algorithm")) || !Integer.valueOf(ITERATIONS).equals(data.getInteger("iterations"))) {
             throw new IOException("Configuración de credenciales no compatible.");
         }
         byte[] salt = Base64.getDecoder().decode(data.getString("salt"));
         byte[] expected = Base64.getDecoder().decode(data.getString("hash"));
-        if (!MessageDigest.isEqual(expected, PasswordUtil.hash(password, salt))) return null;
-        Session result=new Session(data.getString("_id"), data.getString("username"), roleOf(data));result.accountFingerprint=data.getString("hash");return result;
+        if (!MessageDigest.isEqual(expected, PasswordUtil.hash(password, salt))) {
+            return null;
+        }
+        Session result = new Session(data.getString("_id"), data.getString("username"), roleOf(data));
+        result.accountFingerprint = data.getString("hash");
+        return result;
     }
 
     public static void requireSession(Session session) throws IOException {
-        if (session == null || session.closed) throw new IOException("Inicie sesión.");
+        if (session == null || session.closed) {
+            throw new IOException("Inicie sesión.");
+        }
         if (session.customerOrder != null) {
-            if (!OperationsDAO.validCustomer(session.customerOrder, session.tableToken)) { session.close(); throw new IOException("Sesión de mesa finalizada."); }
+            if (!OperationsDAO.validCustomer(session.customerOrder, session.tableToken)) {
+                session.close();
+                throw new IOException("Sesión de mesa finalizada.");
+            }
             return;
         }
         Document current = UserDAO.readAccountById(session.id);
-        if (current == null || !active(current) || Role.fromStored(current.getString("role")) == Role.DINER || !session.role.equals(roleOf(current)) || (session.accountFingerprint!=null&&!session.accountFingerprint.equals(current.getString("hash")))) {
+        if (current == null || !active(current) || Role.fromStored(current.getString("role")) == Role.DINER || !session.role.equals(roleOf(current)) ||(session.accountFingerprint != null && !session.accountFingerprint.equals(current.getString("hash")))) {
             session.close();
             throw new IOException("La cuenta cambió o está desactivada. Cierre sesión e ingrese nuevamente.");
         }
@@ -169,16 +199,20 @@ public class Manager {
 
     public static void requireAdmin(Session session) throws IOException {
         requireSession(session);
-        if (!ADMIN.equals(session.role) && !DEVELOPER.equals(session.role)) throw new IOException("Operación exclusiva del administrador.");
+        if (!ADMIN.equals(session.role) && !DEVELOPER.equals(session.role)) {
+            throw new IOException("Operación exclusiva del administrador.");
+        }
     }
 
     public static List<Document> listUsers(Session session) throws IOException {
         requireAdmin(session);
         List<Document> result = new ArrayList<>();
         for (Document account : UserDAO.readAccounts()) {
-            if (!DEVELOPER.equals(session.role) && (DEVELOPER.equals(roleOf(account)) || ADMIN.equals(roleOf(account)))) continue;
+            if (!DEVELOPER.equals(session.role) &&(DEVELOPER.equals(roleOf(account)) || ADMIN.equals(roleOf(account)))) {
+                continue;
+            }
             result.add(new Document("_id", account.getString("_id")).append("username", account.getString("username"))
-                    .append("role", roleOf(account)).append("active", active(account)));
+            .append("role", roleOf(account)).append("active", active(account)));
         }
         return result;
     }
@@ -186,13 +220,17 @@ public class Manager {
     public static void createUser(Session session, String username, char[] password, String role) throws IOException, GeneralSecurityException {
         requireAdmin(session);
         allowedRole(session, role);
-        if (lookup(username) != null) throw new IOException("Ya existe ese usuario.");
+        if (lookup(username) != null) {
+            throw new IOException("Ya existe ese usuario.");
+        }
         UserDAO.insertAccount(newAccount(username, password, role));
     }
 
     private static Document targetUser(String username) throws IOException {
         Document target = lookup(username);
-        if (target == null) throw new IOException("No existe ese usuario.");
+        if (target == null) {
+            throw new IOException("No existe ese usuario.");
+        }
         return target;
     }
 
@@ -202,7 +240,9 @@ public class Manager {
         allowedRole(session, roleOf(target));
         String id = target.getString("_id");
         allowedRole(session, role);
-        if (session.id.equals(id) && !session.role.equals(role)) throw new IOException("No puede quitarse su propio rol de administrador.");
+        if (session.id.equals(id) && !session.role.equals(role)) {
+            throw new IOException("No puede quitarse su propio rol de administrador.");
+        }
         UserDAO.updateAccount(id, new Document("role", validRole(role)));
     }
 
@@ -213,27 +253,40 @@ public class Manager {
         UserDAO.updateAccount(target.getString("_id"), PasswordUtil.passwordFields(password));
     }
 
-    public static void deleteUser(Session session,String username)throws IOException{
-        requireAdmin(session);Document target=targetUser(username);allowedRole(session,roleOf(target));String id=target.getString("_id");if(session.id.equals(id))throw new IOException("No puede eliminar su propia cuenta.");
-        UserDAO.deleteAccount(session.id,id,session.role);
+    public static void deleteUser(Session session, String username) throws IOException {
+        requireAdmin(session);
+        Document target = targetUser(username);
+        allowedRole(session, roleOf(target));
+        String id = target.getString("_id");
+        if (session.id.equals(id)) {
+            throw new IOException("No puede eliminar su propia cuenta.");
+        }
+        UserDAO.deleteAccount(session.id, id, session.role);
     }
+
     public static void setUserActive(Session session, String username, boolean enabled) throws IOException {
         requireAdmin(session);
         Document target = targetUser(username);
         allowedRole(session, roleOf(target));
         String id = target.getString("_id");
-        if (session.id.equals(id) && !enabled) throw new IOException("No puede desactivar su propia cuenta.");
+        if (session.id.equals(id) && !enabled) {
+            throw new IOException("No puede desactivar su propia cuenta.");
+        }
         UserDAO.updateAccount(id, new Document("active", enabled));
     }
 
     private static void allowedRole(Session session, String role) throws IOException {
         validRole(role);
-        if (!DEVELOPER.equals(session.role) && (ADMIN.equals(role) || DEVELOPER.equals(role))) throw new IOException("Solo DEVELOPER puede gestionar administradores o desarrolladores.");
+        if (!DEVELOPER.equals(session.role) &&(ADMIN.equals(role) || DEVELOPER.equals(role))) {
+            throw new IOException("Solo DEVELOPER puede gestionar administradores o desarrolladores.");
+        }
     }
+
     public static Session loginDiner(int table) throws IOException {
         Document order = ec.edu.espe.saborcode.service.OrderService.openDiner(table);
         Session result = new Session("diner", "Mesa " + table, "DINER");
-        result.customerOrder = order.getInteger("_id"); result.tableToken = order.getString("customerToken");
+        result.customerOrder = order.getInteger("_id");
+        result.tableToken = order.getString("customerToken");
         return result;
     }
 }

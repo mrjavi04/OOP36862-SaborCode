@@ -1,0 +1,44 @@
+[
+  {
+    "_id": 1,
+    "name": "Coca-Cola",
+    "price": 1.5,
+    "active": true
+  },
+  {
+    "_id": 2,
+    "name": "Fanta",
+    "price": 1.5,
+    "active": true
+  },
+  {
+    "_id": 3,
+    "name": "Sprite",
+    "price": 1.5,
+    "active": true
+  },
+  {
+    "_id": 4,
+    "name": "Pepsi",
+    "price": 1.25,
+    "active": true
+  },
+  {
+    "_id": 5,
+    "name": "Gallito",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 6,
+    "name": "Fuze Tea",
+    "price": 1.5,
+    "active": true
+  },
+  {
+    "_id": 7,
+    "name": "Colada Morada",
+    "price": 2.5,
+    "active": true
+  }
+]

@@ -1,0 +1,14 @@
+SaborCodeV1.3.0 - Comprobaciones locales (Java 21)
+
+En una terminal PowerShell abierta en la carpeta del proyecto:
+ant clean jar
+New-Item -ItemType Directory -Force build/checks
+javac -encoding UTF-8 -cp "build/classes;lib/*" -d build/checks checks/*.java
+java -cp "build/checks;build/classes;lib/*" SmokeChecks --ui
+java -cp "build/checks;build/classes;lib/*" CatalogReadChecks
+java -cp "build/checks;build/classes;lib/*" CrudBusinessChecks
+java -cp "build/checks;build/classes;lib/*" RecipeIdChecks
+
+En Linux use : en vez de ; para el classpath. Las pruebas de GUI necesitan una sesión gráfica.
+Resultados de esta revisión: 84 + 85 + 54 + 22 = 245 comprobaciones locales satisfactorias.
+CatalogReadChecks, CrudBusinessChecks y RecipeIdChecks sustituyen la conexión por un cliente simulado en memoria. No prueban la concurrencia, la persistencia ni las transacciones reales de Atlas. No se debe usar el resultado como evidencia de pruebas sobre datos reales.

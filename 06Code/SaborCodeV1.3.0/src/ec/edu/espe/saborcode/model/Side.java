@@ -1,13 +1,13 @@
 package ec.edu.espe.saborcode.model;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Side {
-    private int id;
-    private String name;
-    private int quantity;
+    private final int id;
+    private final String name;
+    private final int quantity;
 
     public Side(int id, String name) {
         this.id = id;
@@ -21,9 +21,17 @@ public class Side {
         this.quantity = quantity;
     }
 
-    public int getId() { return id; }
-    public String getName() { return name; }
-    public int getQuantity() { return quantity; }
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
 
     @Override
     public String toString() {

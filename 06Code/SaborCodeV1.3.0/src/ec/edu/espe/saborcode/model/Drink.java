@@ -1,14 +1,14 @@
 package ec.edu.espe.saborcode.model;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Drink {
-    private int id;
-    private String name;
-    private double price;
-    private int quantity;
+    private final int id;
+    private final String name;
+    private final double price;
+    private final int quantity;
 
     public Drink(int id, String name, double price) {
         this.id = id;
@@ -24,10 +24,21 @@ public class Drink {
         this.quantity = quantity;
     }
 
-    public int getId() { return id; }
-    public String getName() { return name; }
-    public double getPrice() { return price; }
-    public int getQuantity() { return quantity; }
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
 
     public double getSubtotal() {
         return price * quantity;

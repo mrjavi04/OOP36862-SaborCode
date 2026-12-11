@@ -1,17 +1,17 @@
-
 package ec.edu.espe.saborcode.model;
 
 import java.util.ArrayList;
 import java.util.List;
+
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Chef {
     private String name;
 
     public Chef(String name) {
-        this.name = (name != null && !name.trim().isEmpty()) ? name : "Cocina";
+        this.name =(name != null && !name.trim().isEmpty()) ? name : "Cocina";
     }
 
     public String getName() {

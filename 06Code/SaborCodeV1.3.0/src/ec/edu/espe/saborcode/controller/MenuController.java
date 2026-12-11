@@ -1,25 +1,25 @@
 package ec.edu.espe.saborcode.controller;
 
 import ec.edu.espe.saborcode.dao.RestaurantDAO;
-import java.io.IOException;
 import ec.edu.espe.saborcode.model.ChickenPiece;
 import ec.edu.espe.saborcode.model.Dish;
 import ec.edu.espe.saborcode.model.Drink;
 import ec.edu.espe.saborcode.model.ExtraPortion;
 import ec.edu.espe.saborcode.model.Side;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class MenuController {
-    private List<Dish> menu;
-    private List<Drink> drinksMenu;
-    private List<Side> sidesMenu;
-    private List<ExtraPortion> extraPortionsMenu;
-    private List<ChickenPiece> chickenPiecesMenu;
+    private final List<Dish> menu;
+    private final List<Drink> drinksMenu;
+    private final List<Side> sidesMenu;
+    private final List<ExtraPortion> extraPortionsMenu;
+    private final List<ChickenPiece> chickenPiecesMenu;
 
     public MenuController() {
         this.menu = new ArrayList<>();
@@ -80,7 +80,6 @@ public class MenuController {
     }
 
     public void loadStoredDrinks() throws IOException {
-        RestaurantDAO.initializeCloudDrinks(getDrinksMenu());
         readAllDrinks();
     }
 
@@ -89,8 +88,7 @@ public class MenuController {
         Drink drink = new Drink(id, name.trim(), price);
         boolean created = RestaurantDAO.insertCloudDrink(drink);
         if (created) {
-            getDrinksMenu().removeIf(d -> d.getId() == id);
-            getDrinksMenu().add(drink);
+            replaceDrink(drink);
         }
         return created;
     }
@@ -109,8 +107,7 @@ public class MenuController {
         Drink drink = new Drink(id, name.trim(), price);
         boolean updated = RestaurantDAO.updateCloudDrink(drink);
         if (updated) {
-            getDrinksMenu().removeIf(d -> d.getId() == id);
-            getDrinksMenu().add(drink);
+            replaceDrink(drink);
         }
         return updated;
     }
@@ -123,6 +120,11 @@ public class MenuController {
         return deleted;
     }
 
+    private void replaceDrink(Drink drink) {
+        drinksMenu.removeIf(existing -> existing.getId() == drink.getId());
+        drinksMenu.add(drink);
+    }
+
     private void validate(int id, String name, double price) {
         if (id <= 0 || name == null || name.isBlank() || name.chars().anyMatch(Character::isISOControl) || !Double.isFinite(price) || price < 0) {
             throw new IllegalArgumentException("ID, nombre o precio invalido.");
@@ -133,5 +135,4 @@ public class MenuController {
         getDrinksMenu().clear();
         getDrinksMenu().addAll(drinks);
     }
-
 }

@@ -1,0 +1,50 @@
+[
+  {
+    "_id": 1,
+    "name": "Papas Chauchas",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 2,
+    "name": "Habas",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 3,
+    "name": "Tostado",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 4,
+    "name": "Ensalada",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 5,
+    "name": "Embutido",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 6,
+    "name": "Patas de Pollo",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 7,
+    "name": "Mollejas",
+    "price": 1.0,
+    "active": true
+  },
+  {
+    "_id": 8,
+    "name": "Presa de Pollo",
+    "price": 2.5,
+    "active": true
+  }
+]

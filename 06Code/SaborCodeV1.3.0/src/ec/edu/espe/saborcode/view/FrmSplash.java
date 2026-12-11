@@ -3,11 +3,10 @@ package ec.edu.espe.saborcode.view;
 import javax.swing.Timer;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class FrmSplash extends javax.swing.JFrame {
-
     public FrmSplash() {
         initComponents();
         setLocationRelativeTo(null);
@@ -15,6 +14,7 @@ public class FrmSplash extends javax.swing.JFrame {
     }
 
     @SuppressWarnings("unchecked")
+
     private void initComponents() {//GEN-BEGIN:initComponents
         lblTitle = new javax.swing.JLabel();
         lblSubtitle = new javax.swing.JLabel();

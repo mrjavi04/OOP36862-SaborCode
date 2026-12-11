@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public final class MongoDBConnection {
@@ -20,11 +20,11 @@ public final class MongoDBConnection {
             }
             try {
                 MongoClientSettings settings = MongoClientSettings.builder()
-                        .applyConnectionString(new ConnectionString(uri))
-                        .applyToClusterSettings(b -> b.serverSelectionTimeout(8, TimeUnit.SECONDS))
-                        .applyToSocketSettings(b -> b.connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS))
-                        .writeConcern(WriteConcern.MAJORITY)
-                        .build();
+                .applyConnectionString(new ConnectionString(uri))
+                .applyToClusterSettings(b -> b.serverSelectionTimeout(8, TimeUnit.SECONDS))
+                .applyToSocketSettings(b -> b.connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS))
+                .writeConcern(WriteConcern.MAJORITY)
+                .build();
                 mongoClient = MongoClients.create(settings);
                 Runtime.getRuntime().addShutdownHook(new Thread(mongoClient::close));
             } catch (RuntimeException ex) {
@@ -34,5 +34,8 @@ public final class MongoDBConnection {
         return mongoClient.getDatabase("SaborCode");
     }
 
-    public static com.mongodb.client.ClientSession session() throws IOException { database(); return mongoClient.startSession(); }
+    public static com.mongodb.client.ClientSession session() throws IOException {
+        database();
+        return mongoClient.startSession();
+    }
 }

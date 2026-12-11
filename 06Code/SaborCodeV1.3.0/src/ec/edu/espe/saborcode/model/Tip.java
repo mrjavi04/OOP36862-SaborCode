@@ -1,7 +1,7 @@
 package ec.edu.espe.saborcode.model;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Tip {
@@ -11,11 +11,11 @@ public class Tip {
         this.percentage = percentage;
     }
 
-    public double getPercentage() { 
-        return percentage; 
+    public double getPercentage() {
+        return percentage;
     }
 
     public double calculateTipAmount(double orderSubtotal) {
-        return orderSubtotal * (percentage / 100.0);
+        return orderSubtotal *(percentage / 100.0);
     }
 }

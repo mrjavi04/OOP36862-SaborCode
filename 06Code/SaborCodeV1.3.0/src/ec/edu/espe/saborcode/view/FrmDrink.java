@@ -6,7 +6,7 @@ import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class FrmDrink extends javax.swing.JFrame {
@@ -28,7 +28,9 @@ public class FrmDrink extends javax.swing.JFrame {
         setLocationRelativeTo(null);
         setResizable(false);
         try {
-            if (session != null) showAll();
+            if (session != null) {
+                showAll();
+            }
         } catch (Exception ex) {
             showError(ex);
         }
@@ -43,6 +45,7 @@ public class FrmDrink extends javax.swing.JFrame {
     }
 
     @SuppressWarnings("unchecked")
+
     private void initComponents() {//GEN-BEGIN:initComponents
         lblTitle = new javax.swing.JLabel();
         lblId = new javax.swing.JLabel();

@@ -5,11 +5,10 @@ import java.util.Arrays;
 import javax.swing.JOptionPane;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class FrmLogin extends javax.swing.JFrame {
-
     public FrmLogin() {
         initComponents();
         setLocationRelativeTo(null);
@@ -18,6 +17,7 @@ public class FrmLogin extends javax.swing.JFrame {
     }
 
     @SuppressWarnings("unchecked")
+
     private void initComponents() {//GEN-BEGIN:initComponents
         lblTitle = new javax.swing.JLabel();
         lblInfo = new javax.swing.JLabel();
@@ -90,25 +90,58 @@ public class FrmLogin extends javax.swing.JFrame {
     }//GEN-LAST:event_btnExitActionPerformed
 
     private void btnCustomerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCustomerActionPerformed
-        try {
-            java.util.List<ec.edu.espe.saborcode.model.Table> tables=ec.edu.espe.saborcode.dao.RestaurantDAO.loadCloudTables();
-            javax.swing.JPanel panel=new javax.swing.JPanel(new java.awt.GridLayout(0,3,8,8));
-            javax.swing.JDialog dialog=new javax.swing.JDialog(this,"Seleccione su mesa",true);
-            for(var table:tables){
-                boolean free=table.getCurrentOrder()==null;
-                javax.swing.JButton button=new javax.swing.JButton("Mesa "+table.getTableNumber()+(free?" - Libre":" - "+table.getStatus()));
-                button.setEnabled(free);
-                button.addActionListener(e->{
-                    if(JOptionPane.showConfirmDialog(dialog,"¿Está sentado en la mesa "+table.getTableNumber()+"?","Confirmar mesa",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
-                    try{Manager.Session session=Manager.loginDiner(table.getTableNumber());dialog.dispose();new FrmMain(session).setVisible(true);dispose();}
-                    catch(Exception ex){JOptionPane.showMessageDialog(dialog,ec.edu.espe.saborcode.util.UiMessages.error(ex),"Mesa no disponible",JOptionPane.WARNING_MESSAGE);dialog.dispose();}
-                });panel.add(button);
-            }
-            if(tables.isEmpty())panel.add(new javax.swing.JLabel("No hay mesas disponibles."));
-            javax.swing.JScrollPane scroll=new javax.swing.JScrollPane(panel);scroll.setPreferredSize(new java.awt.Dimension(600,Math.min(400,Math.max(120,((tables.size()+2)/3)*48))));
-            dialog.add(scroll,java.awt.BorderLayout.CENTER);javax.swing.JButton refresh=new javax.swing.JButton("Actualizar mesas");refresh.addActionListener(e->{dialog.dispose();javax.swing.SwingUtilities.invokeLater(()->btnCustomerActionPerformed(null));});dialog.add(refresh,java.awt.BorderLayout.SOUTH);dialog.pack();dialog.setLocationRelativeTo(this);dialog.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);dialog.setVisible(true);
-        }catch(Exception ex){JOptionPane.showMessageDialog(this,ec.edu.espe.saborcode.util.UiMessages.error(ex),"Acceso comensal",JOptionPane.ERROR_MESSAGE);}
+        selectCustomerTable();
     }//GEN-LAST:event_btnCustomerActionPerformed
+
+    private void selectCustomerTable() {
+        try {
+            java.util.List<ec.edu.espe.saborcode.model.Table> tables = ec.edu.espe.saborcode.dao.RestaurantDAO.loadCloudTables();
+            javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.GridLayout(0, 3, 8, 8));
+            javax.swing.JDialog dialog = new javax.swing.JDialog(this, "Seleccione su mesa", true);
+            for (var table : tables) {
+                boolean free = table.getCurrentOrder() == null;
+                javax.swing.JButton button = new javax.swing.JButton("Mesa " + table.getTableNumber()
+                        + (free ? " - Libre" : " - " + table.getStatus()));
+                button.setEnabled(free);
+                button.addActionListener(event -> enterCustomerTable(dialog, table.getTableNumber()));
+                panel.add(button);
+            }
+            if (tables.isEmpty()) {
+                panel.add(new javax.swing.JLabel("No hay mesas disponibles."));
+            }
+            javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(panel);
+            scroll.setPreferredSize(new java.awt.Dimension(600, Math.min(400, Math.max(120, ((tables.size() + 2) / 3) * 48))));
+            dialog.add(scroll, java.awt.BorderLayout.CENTER);
+            javax.swing.JButton refresh = new javax.swing.JButton("Actualizar mesas");
+            refresh.addActionListener(event -> {
+                dialog.dispose();
+                javax.swing.SwingUtilities.invokeLater(this::selectCustomerTable);
+            });
+            dialog.add(refresh, java.awt.BorderLayout.SOUTH);
+            dialog.pack();
+            dialog.setLocationRelativeTo(this);
+            dialog.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+            dialog.setVisible(true);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ec.edu.espe.saborcode.util.UiMessages.error(ex), "Acceso comensal", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void enterCustomerTable(javax.swing.JDialog dialog, int tableNumber) {
+        if (JOptionPane.showConfirmDialog(dialog, "¿Está sentado en la mesa " + tableNumber + "?",
+                "Confirmar mesa", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            Manager.Session session = Manager.loginDiner(tableNumber);
+            dialog.dispose();
+            new FrmMain(session).setVisible(true);
+            dispose();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(dialog, ec.edu.espe.saborcode.util.UiMessages.error(ex), "Mesa no disponible", JOptionPane.WARNING_MESSAGE);
+            dialog.dispose();
+        }
+    }
 
     private void submit() {
         String user = txtUser.getText().trim();

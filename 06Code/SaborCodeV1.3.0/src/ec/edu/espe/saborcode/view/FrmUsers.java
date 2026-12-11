@@ -7,7 +7,7 @@ import javax.swing.table.DefaultTableModel;
 import org.bson.Document;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class FrmUsers extends javax.swing.JFrame {
@@ -21,11 +21,41 @@ public class FrmUsers extends javax.swing.JFrame {
         this.session = session;
         initComponents();
         setLocationRelativeTo(null);
-        if(session==null || !Manager.DEVELOPER.equals(session.getRole())) cmbRole.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"WAITER","CHEF"}));
-        javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter=new javax.swing.table.TableRowSorter<>(tblUsers.getModel());tblUsers.setRowSorter(sorter);
-        javax.swing.JTextField search=new javax.swing.JTextField(24);javax.swing.JPanel bar=new javax.swing.JPanel();bar.add(new javax.swing.JLabel("Buscar por ID o nombre:"));bar.add(search);
-        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){private void filter(){sorter.setRowFilter(new javax.swing.RowFilter<javax.swing.table.TableModel,Integer>(){public boolean include(Entry<? extends javax.swing.table.TableModel,? extends Integer> e){return ec.edu.espe.saborcode.util.SearchUtil.matches(search.getText(),e.getValue(0),e.getValue(3));}});}public void insertUpdate(javax.swing.event.DocumentEvent e){filter();}public void removeUpdate(javax.swing.event.DocumentEvent e){filter();}public void changedUpdate(javax.swing.event.DocumentEvent e){filter();}});
-        java.awt.Container old=getContentPane();javax.swing.JPanel wrapper=new javax.swing.JPanel(new java.awt.BorderLayout());setContentPane(wrapper);wrapper.add(bar,java.awt.BorderLayout.NORTH);wrapper.add(old,java.awt.BorderLayout.CENTER);pack();
+        if (session == null || !Manager.DEVELOPER.equals(session.getRole())) {
+            cmbRole.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] {
+                "WAITER", "CHEF"
+            }));
+        }
+        javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter = new javax.swing.table.TableRowSorter<>(tblUsers.getModel());
+        tblUsers.setRowSorter(sorter);
+        javax.swing.JTextField search = new javax.swing.JTextField(24);
+        javax.swing.JPanel bar = new javax.swing.JPanel();
+        bar.add(new javax.swing.JLabel("Buscar por ID o nombre:"));
+        bar.add(search);
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void filter() {
+                sorter.setRowFilter(new javax.swing.RowFilter<javax.swing.table.TableModel, Integer>() {
+                    public boolean include(Entry<? extends javax.swing.table.TableModel, ? extends Integer> e) {
+                        return ec.edu.espe.saborcode.util.SearchUtil.matches(search.getText(), e.getValue(0), e.getValue(3));
+                    }
+                });
+            }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                filter();
+            }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                filter();
+            }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                filter();
+            }
+        });
+        java.awt.Container old = getContentPane();
+        javax.swing.JPanel wrapper = new javax.swing.JPanel(new java.awt.BorderLayout());
+        setContentPane(wrapper);
+        wrapper.add(bar, java.awt.BorderLayout.NORTH);
+        wrapper.add(old, java.awt.BorderLayout.CENTER);
+        pack();
         tblUsers.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         tblUsers.getSelectionModel().addListSelectionListener(e -> {
             int row = tblUsers.getSelectedRow();
@@ -35,12 +65,19 @@ public class FrmUsers extends javax.swing.JFrame {
                 txtPassword.setText("");
             }
         });
-        boolean permitted=ec.edu.espe.saborcode.service.AuthorizationService.has(session,ec.edu.espe.saborcode.model.Permission.USERS);
-        for(javax.swing.JButton b:new javax.swing.JButton[]{btnCreate,btnRead,btnRole,btnPassword,btnState})b.setEnabled(permitted);
-        if (session != null&&permitted) runAction("read");
+        boolean permitted = ec.edu.espe.saborcode.service.AuthorizationService.has(session, ec.edu.espe.saborcode.model.Permission.USERS);
+        for (javax.swing.JButton b:new javax.swing.JButton[] {
+            btnCreate, btnRead, btnRole, btnPassword, btnState
+        }) {
+            b.setEnabled(permitted);
+        }
+        if (session != null && permitted) {
+            runAction("read");
+        }
     }
 
     @SuppressWarnings("unchecked")
+
     private void initComponents() {//GEN-BEGIN:initComponents
         lblTitle = new javax.swing.JLabel();
         lblUser = new javax.swing.JLabel();

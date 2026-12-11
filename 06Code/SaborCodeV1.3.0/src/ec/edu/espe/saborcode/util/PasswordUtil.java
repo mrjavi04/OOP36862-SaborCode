@@ -5,8 +5,9 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import org.bson.Document;
+
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public final class PasswordUtil {
@@ -19,8 +20,8 @@ public final class PasswordUtil {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
         return new Document("algorithm", ALGORITHM).append("iterations", ITERATIONS)
-                .append("salt", Base64.getEncoder().encodeToString(salt))
-                .append("hash", Base64.getEncoder().encodeToString(hash(password, salt)));
+        .append("salt", Base64.getEncoder().encodeToString(salt))
+        .append("hash", Base64.getEncoder().encodeToString(hash(password, salt)));
     }
 
     public static byte[] hash(char[] password, byte[] salt) throws GeneralSecurityException {

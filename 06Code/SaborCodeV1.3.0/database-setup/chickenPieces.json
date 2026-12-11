@@ -1,0 +1,27 @@
+[
+  {
+    "_id": 1,
+    "name": "Ala",
+    "active": true
+  },
+  {
+    "_id": 2,
+    "name": "Pierna",
+    "active": true
+  },
+  {
+    "_id": 3,
+    "name": "Pospierna",
+    "active": true
+  },
+  {
+    "_id": 4,
+    "name": "Pechuga",
+    "active": true
+  },
+  {
+    "_id": 5,
+    "name": "Rabadilla",
+    "active": true
+  }
+]

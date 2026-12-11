@@ -1,0 +1,72 @@
+[
+  {
+    "_id": 1,
+    "name": "Parrillada Normal",
+    "price": 2.75,
+    "description": "Presa de pollo, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 2,
+    "name": "Parrillada Mixta de Mollejas",
+    "price": 3.5,
+    "description": "Presa de pollo, mollejas, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 3,
+    "name": "Parrillada Mixta de Embutido",
+    "price": 3.5,
+    "description": "Presa de pollo, chorizo, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 4,
+    "name": "Parrillada Mixta de Patitas",
+    "price": 3.5,
+    "description": "Presa de pollo, patitas, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 5,
+    "name": "Parrillada de Mollejas",
+    "price": 2.75,
+    "description": "Mollejas, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 6,
+    "name": "Parrillada Mixta de Mollejas y Patitas",
+    "price": 3.5,
+    "description": "Mollejas, patitas, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 7,
+    "name": "Parrillada de Patitas",
+    "price": 1.75,
+    "description": "Patitas, papas chauchas, habas, tostado, ensalada",
+    "active": true
+  },
+  {
+    "_id": 8,
+    "name": "Habas con Queso",
+    "price": 1.5,
+    "description": "Habas con queso",
+    "active": true
+  },
+  {
+    "_id": 9,
+    "name": "Choclo",
+    "price": 1.0,
+    "description": "Choclo con queso",
+    "active": true
+  },
+  {
+    "_id": 10,
+    "name": "Platano Asado",
+    "price": 1.0,
+    "description": "Platano asado con queso",
+    "active": true
+  }
+]

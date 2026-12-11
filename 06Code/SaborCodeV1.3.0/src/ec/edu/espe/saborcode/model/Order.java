@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * SaborCodeV1.3.0
  * @author Anghelo Suntaxi, Daniel Sangoquiza, Denis Paucar, Codex, @ESPE
  */
 public class Order {
@@ -52,7 +52,7 @@ public class Order {
     }
 
     public void setTip(Tip tip) {
-        this.tip = (tip != null) ? tip : new Tip(0);
+        this.tip =(tip != null) ? tip : new Tip(0);
     }
 
     public double calculateSubtotal() {
@@ -71,18 +71,43 @@ public class Order {
 
     public double calculateTotal() {
         double subtotal = calculateSubtotal();
-        double tipAmount = (tip != null) ? tip.calculateTipAmount(subtotal) : 0.0;
+        double tipAmount =(tip != null) ? tip.calculateTipAmount(subtotal) : 0.0;
         return subtotal + tipAmount;
     }
 
-    public boolean isPaid() { return paid; }
-    public void setPaid(boolean paid) { this.paid = paid; }
+    public boolean isPaid() {
+        return paid;
+    }
 
-    public int getId() { return id; }
-    public int getTableNumber() { return tableNumber; }
-    public List<OrderDetail> getDetails() { return details; }
-    public List<Drink> getDrinks() { return drinks; }
-    public List<Side> getSides() { return sides; }
-    public List<ExtraPortion> getExtraPortions() { return extraPortions; }
-    public Tip getTip() { return tip; }
+    public void setPaid(boolean paid) {
+        this.paid = paid;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public int getTableNumber() {
+        return tableNumber;
+    }
+
+    public List<OrderDetail> getDetails() {
+        return details;
+    }
+
+    public List<Drink> getDrinks() {
+        return drinks;
+    }
+
+    public List<Side> getSides() {
+        return sides;
+    }
+
+    public List<ExtraPortion> getExtraPortions() {
+        return extraPortions;
+    }
+
+    public Tip getTip() {
+        return tip;
+    }
 }

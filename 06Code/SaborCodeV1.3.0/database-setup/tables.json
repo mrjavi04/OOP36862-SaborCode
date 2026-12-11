@@ -1,0 +1,32 @@
+[
+  {
+    "_id": 1,
+    "capacity": 4,
+    "active": true
+  },
+  {
+    "_id": 2,
+    "capacity": 4,
+    "active": true
+  },
+  {
+    "_id": 3,
+    "capacity": 4,
+    "active": true
+  },
+  {
+    "_id": 4,
+    "capacity": 4,
+    "active": true
+  },
+  {
+    "_id": 5,
+    "capacity": 6,
+    "active": true
+  },
+  {
+    "_id": 6,
+    "capacity": 6,
+    "active": true
+  }
+]

@@ -51,6 +51,9 @@ public class FrmOperations extends JFrame {
         bar.add(search);
         JButton clear = new JButton("Limpiar");
         bar.add(clear);
+        JButton back = new JButton("Volver");
+        back.addActionListener(e -> dispose());
+        bar.add(back);
         if (mode.equals("INVENTORY")) {
             bar.add(filter);
         }
@@ -486,11 +489,12 @@ public class FrmOperations extends JFrame {
 
     private void productForm(Document d) throws IOException {
         boolean create = d == null;
-        JTextField id = new JTextField(create?"":String.valueOf(d.get("_id")), 12), name = new JTextField(create?"":value(d.get("name"), ""), 20), price = new JTextField(create?"0.00":value(d.get("price"), "0.00"), 12), capacity = new JTextField(create?"4":value(d.get("capacity"), "4"), 12);
+        JTextField id = new JTextField(create?"":String.valueOf(d.get("_id")), 12), name = new JTextField(create?"":value(d.get("name"), ""), 20), price = new JTextField(create?"":value(d.get("price"), "0.00"), 12), capacity = new JTextField(create?"4":value(d.get("capacity"), "4"), 12);
         JTextArea desc = new JTextArea(create?"":value(d.get("description"), ""), 3, 25);
         desc.setLineWrap(true);
         desc.setWrapStyleWord(true);
-        id.setEditable(create);
+        id.setEditable(false);
+        if (create) id.setText("Automático");
         JPanel panel = new JPanel(new java.awt.GridLayout(0, 2, 6, 6));
         panel.add(new JLabel(mode.equals("tables")?"Número de mesa:":"ID:"));
         panel.add(id);
@@ -512,7 +516,7 @@ public class FrmOperations extends JFrame {
         if (JOptionPane.showConfirmDialog(this, panel, create?"Crear registro":"Editar registro", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
-        controller.saveProduct(Integer.parseInt(id.getText().trim()), name.getText(), CatalogService.priced(mode)?Double.parseDouble(price.getText().trim().replace(',', '.')):0, desc.getText(), mode.equals("tables")?Integer.parseInt(capacity.getText().trim()):0, create);
+        controller.saveProduct(create ? 0 : Integer.parseInt(id.getText().trim()), name.getText(), CatalogService.priced(mode)?ec.edu.espe.saborcode.util.Money.parsePrice(price.getText()):0, desc.getText(), mode.equals("tables")?Integer.parseInt(capacity.getText().trim()):0, create);
     }
 
     private void ingredientForm(Document d) throws IOException {

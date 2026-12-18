@@ -8,6 +8,7 @@ public class Tip {
     private double percentage;
 
     public Tip(double percentage) {
+        if (!Double.isFinite(percentage) || percentage < 0 || percentage > 30) throw new IllegalArgumentException("Propina entre 0 y 30 %.");
         this.percentage = percentage;
     }
 
@@ -15,7 +16,11 @@ public class Tip {
         return percentage;
     }
 
+    public java.math.BigDecimal amount(java.math.BigDecimal subtotal) {
+        return ec.edu.espe.saborcode.util.Money.round(subtotal.multiply(java.math.BigDecimal.valueOf(percentage)).movePointLeft(2));
+    }
+
     public double calculateTipAmount(double orderSubtotal) {
-        return orderSubtotal *(percentage / 100.0);
+        return amount(java.math.BigDecimal.valueOf(orderSubtotal)).doubleValue();
     }
 }

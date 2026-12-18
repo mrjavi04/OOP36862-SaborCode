@@ -93,7 +93,21 @@ public class FrmLogin extends javax.swing.JFrame {
         selectCustomerTable();
     }//GEN-LAST:event_btnCustomerActionPerformed
 
+    private int failures;
+    private long retryAt;
+
+    private boolean available() {
+        if (System.currentTimeMillis() >= retryAt) return true;
+        JOptionPane.showMessageDialog(this, "Espere 30 segundos antes de reintentar.");
+        return false;
+    }
+
+    private void failed() {
+        if (++failures >= 3) { retryAt = System.currentTimeMillis() + 30_000; failures = 0; }
+    }
+
     private void selectCustomerTable() {
+        if (!available()) return;
         try {
             java.util.List<ec.edu.espe.saborcode.model.Table> tables = ec.edu.espe.saborcode.dao.RestaurantDAO.loadCloudTables();
             javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.GridLayout(0, 3, 8, 8));
@@ -102,12 +116,12 @@ public class FrmLogin extends javax.swing.JFrame {
                 boolean free = table.getCurrentOrder() == null;
                 javax.swing.JButton button = new javax.swing.JButton("Mesa " + table.getTableNumber()
                         + (free ? " - Libre" : " - " + table.getStatus()));
-                button.setEnabled(free);
+                button.setEnabled(!free && !table.getCurrentOrder().isPaid());
                 button.addActionListener(event -> enterCustomerTable(dialog, table.getTableNumber()));
                 panel.add(button);
             }
-            if (tables.isEmpty()) {
-                panel.add(new javax.swing.JLabel("No hay mesas disponibles."));
+            if (tables.isEmpty() || tables.stream().noneMatch(t -> t.getCurrentOrder() != null && !t.getCurrentOrder().isPaid())) {
+                panel.add(new javax.swing.JLabel("Solicite al mesero abrir su mesa."));
             }
             javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(panel);
             scroll.setPreferredSize(new java.awt.Dimension(600, Math.min(400, Math.max(120, ((tables.size() + 2) / 3) * 48))));
@@ -128,39 +142,58 @@ public class FrmLogin extends javax.swing.JFrame {
     }
 
     private void enterCustomerTable(javax.swing.JDialog dialog, int tableNumber) {
-        if (JOptionPane.showConfirmDialog(dialog, "¿Está sentado en la mesa " + tableNumber + "?",
-                "Confirmar mesa", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-            return;
-        }
+        if (!available()) return;
+        javax.swing.JPasswordField code = new javax.swing.JPasswordField(20);
+        if (JOptionPane.showConfirmDialog(dialog, new Object[]{"Código entregado por el mesero:", code},
+                "Mesa " + tableNumber, JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        char[] value = code.getPassword();
         try {
-            Manager.Session session = Manager.loginDiner(tableNumber);
+            Manager.Session session = Manager.loginDiner(tableNumber, new String(value));
+            failures = 0;
             dialog.dispose();
             new FrmMain(session).setVisible(true);
             dispose();
         } catch (Exception ex) {
+            failed();
             JOptionPane.showMessageDialog(dialog, ec.edu.espe.saborcode.util.UiMessages.error(ex), "Mesa no disponible", JOptionPane.WARNING_MESSAGE);
-            dialog.dispose();
+        } finally {
+            Arrays.fill(value, '\0');
         }
     }
 
     private void submit() {
+        if (!available() || !btnLogin.isEnabled()) return;
         String user = txtUser.getText().trim();
         char[] password = txtPassword.getPassword();
-        try {
-            Manager.Session session = Manager.login(user, password);
-            if (session != null) {
-                FrmMain main = new FrmMain(session);
-                main.setVisible(true);
-                dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos, o cuenta desactivada.");
+        txtPassword.setText("");
+        btnLogin.setEnabled(false);
+        btnCustomer.setEnabled(false);
+        lblInfo.setText("Verificando credenciales...");
+        new javax.swing.SwingWorker<Manager.Session, Void>() {
+            protected Manager.Session doInBackground() throws Exception {
+                try { return Manager.login(user, password); }
+                finally { Arrays.fill(password, '\0'); }
             }
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ec.edu.espe.saborcode.util.UiMessages.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
-        } finally {
-            Arrays.fill(password, '\0');
-            txtPassword.setText("");
-        }
+            protected void done() {
+                if (!isDisplayable()) return;
+                btnLogin.setEnabled(true);
+                btnCustomer.setEnabled(true);
+                lblInfo.setText("Iniciar sesión");
+                try {
+                    Manager.Session session = get();
+                    if (session == null) {
+                        failed();
+                        JOptionPane.showMessageDialog(FrmLogin.this, "Usuario o contraseña incorrectos, o cuenta temporalmente bloqueada.");
+                    } else {
+                        failures = 0;
+                        new FrmMain(session).setVisible(true);
+                        dispose();
+                    }
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(FrmLogin.this, ec.edu.espe.saborcode.util.UiMessages.error(ex.getCause() == null ? ex : ex.getCause()), "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     //GEN-BEGIN:variables

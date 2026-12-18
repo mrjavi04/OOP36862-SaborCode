@@ -30,7 +30,7 @@ public final class RecipeIdChecks extends CrudBusinessChecks {
         check(!CatalogService.needsPiece("dishes", 1), "dish 1 has no implicit chicken");
         pending("details:1");
         CatalogService.save(admin, "extraPortions", 8, "Arroz", 1, "", 0, true);
-        check(components("extraPortions:8").getFirst().getString("ingredient").equals("arroz"), "extra 8 is rice");
+        check(components("extraPortions:8").getFirst().getString("ingredient").equals(ingredientId("Arroz")), "extra 8 is rice");
         pending("extraPortions:8");
         CatalogService.save(admin, "extraPortions", 91, "Presa de Pollo", 1, "", 0, true);
         check(CatalogService.needsPiece("extraPortions", 91), "explicit chicken extra at arbitrary ID");
@@ -47,17 +47,17 @@ public final class RecipeIdChecks extends CrudBusinessChecks {
         records("extraPortions").add(new Document("_id", 7).append("name", "Inactivo").append("active", false));
         records("chickenPieces").add(new Document("_id", 27).append("name", "Ala").append("ingredientId", "custom-wing").append("active", true));
         InventoryService.createIngredient(admin, "Ingrediente real", "kg", 1000);
-        InventoryService.saveRecipe(admin, "details:1", List.of(component("ingrediente real", 250)), false);
-        InventoryService.restock(admin, "ingrediente real", 5000);
+        InventoryService.saveRecipe(admin, "details:1", List.of(component(ingredientId("Ingrediente real"), 250)), false);
+        InventoryService.restock(admin, ingredientId("Ingrediente real"), 5000);
         Document before = copy(get("recipes", "details:1"));
-        Document stock = copy(get("ingredients", "ingrediente real"));
+        Document stock = copy(get("ingredients", ingredientId("Ingrediente real")));
         InventoryService.setup(admin);
         check(before.equals(get("recipes", "details:1")), "existing approved recipe unchanged");
-        check(stock.equals(get("ingredients", "ingrediente real")), "existing stock unchanged");
+        check(stock.equals(get("ingredients", ingredientId("Ingrediente real"))), "existing stock unchanged");
         check(!CatalogService.needsPiece("dishes", 2), "setup dish 2 has no implicit chicken");
         check(components("details:8").equals(components("details:98")), "setup no range-based cheese rule");
-        check(components("extraPortions:5").getFirst().getString("ingredient").equals("yuca"), "setup extra 5 is yuca");
-        check(components("extraPortions:6").getFirst().getString("ingredient").equals("maíz"), "setup extra 6 is maize");
+        check(components("extraPortions:5").getFirst().getString("ingredient").equals(ingredientId("Yuca")), "setup extra 5 is yuca");
+        check(components("extraPortions:6").getFirst().getString("ingredient").equals(ingredientId("Maíz")), "setup extra 6 is maize");
         check(get("recipes", "extraPortions:7") == null, "inactive product not initialized");
         check(get("ingredients", "custom-wing") != null, "existing piece mapping preserved");
         pending("details:2");
@@ -70,14 +70,14 @@ public final class RecipeIdChecks extends CrudBusinessChecks {
 
     private static void orderTests(Manager.Session admin) throws Exception {
         CatalogService.save(admin, "tables", 111, "", 0, "", 4, true);
-        var diner = Manager.loginDiner(111);
+        var diner = Manager.loginDiner(111, OrderService.open(admin,111));
         var unit = new UnitSelection("", List.of(), Map.of());
         var pendingDish = new CartLine(new OrderDetail(new Dish(99, "Ensalada especial", 2, "Lechuga, tomate"), 1), List.of(unit));
         rejects(() -> OrderService.submit(diner, diner.getCustomerOrder(), List.of(pendingDish)), "pending recipe blocks order");
         var approved = new CartLine(new OrderDetail(new Dish(1, "Ensalada", 2, "Lechuga, tomate"), 2), List.of(unit, unit));
         OrderService.submit(diner, diner.getCustomerOrder(), List.of(approved));
-        check(InventoryService.stock(get("ingredients", "ingrediente real")) == 4500, "deduct only saved recipe amount");
-        check(InventoryService.stock(get("ingredients", "lechuga")) == 0, "draft suggestion not deducted");
+        check(InventoryService.stock(get("ingredients", ingredientId("Ingrediente real"))) == 4500, "deduct only saved recipe amount");
+        check(InventoryService.stock(get("ingredients", ingredientId("Lechuga"))) == 0, "draft suggestion not deducted");
         get("recipes", "details:99").put("needsReview", false);
         get("recipes", "details:99").put("components", List.of());
         rejects(() -> OrderService.submit(diner, diner.getCustomerOrder(), List.of(pendingDish)), "empty legacy recipe blocks order");

@@ -80,6 +80,9 @@ public final class FrmReports extends JDialog {
         buttons.add(pdf);
         buttons.add(excel);
         buttons.add(print);
+        JButton back = new JButton("Volver");
+        back.addActionListener(e -> dispose());
+        buttons.add(back);
         panel.add(buttons, BorderLayout.CENTER);
         save.addActionListener(event -> run(this::saveReport));
         pdf.addActionListener(event -> run(() -> exportReport("pdf")));

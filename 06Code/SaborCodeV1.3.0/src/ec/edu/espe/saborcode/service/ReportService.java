@@ -57,14 +57,14 @@ public final class ReportService {
 
     private static ReportData sales(LocalDate from, LocalDate to, String filter, String period, Manager.Session reportUser) throws IOException {
         List<List<String>> rows = new ArrayList<>();
-        List<String> columns = List.of("Pedido", "Mesa", "Fecha de pago", "Total cobrado");
+        List<String> columns = List.of("Pedido", "Mesa", "Fecha de pago", "Base imponible", "IVA incluido", "Propina", "Total cobrado");
         BigDecimal total = BigDecimal.ZERO;
         for (Document d:ReportDAO.paid(from, to)) {
             if (!SearchUtil.matches(filter, d.get("_id"), d.get("tableNumber"))) {
                 continue;
             }
             BigDecimal v = decimal(d.get("total"));
-            rows.add(List.of(text(d.get("_id")), text(d.get("tableNumber")), d.get("paidAt") == null?text(d.get("paidDate")):DateUtil.format(d.get("paidAt")), money(v)));
+            rows.add(List.of(text(d.get("_id")), text(d.get("tableNumber")), DateUtil.format(d.get("paidAt")), d.get("taxBase") == null ? "—" : money(decimal(d.get("taxBase"))), d.get("vat") == null ? "—" : money(decimal(d.get("vat"))), d.get("tipAmount") == null ? "—" : money(decimal(d.get("tipAmount"))), money(v)));
             total = total.add(v);
         }
         String summary = "Pedidos pagados: "+rows.size()+" | Total cobrado: "+money(total);

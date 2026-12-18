@@ -18,6 +18,7 @@ public class Side {
     public Side(Side baseSide, int quantity) {
         this.id = baseSide.getId();
         this.name = baseSide.getName();
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
     }
 

@@ -27,6 +27,7 @@ public class ExtraPortion {
         this.id = baseExtra.getId();
         this.name = baseExtra.getName();
         this.price = baseExtra.getPrice();
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
         this.selectedPieces =(selectedPieces != null) ? selectedPieces : "";
     }
@@ -52,7 +53,11 @@ public class ExtraPortion {
     }
 
     public double getSubtotal() {
-        return price * quantity;
+        return subtotalDecimal().doubleValue();
+    }
+
+    public java.math.BigDecimal subtotalDecimal() {
+        return ec.edu.espe.saborcode.util.Money.round(java.math.BigDecimal.valueOf(price).multiply(java.math.BigDecimal.valueOf(quantity)));
     }
 
     @Override

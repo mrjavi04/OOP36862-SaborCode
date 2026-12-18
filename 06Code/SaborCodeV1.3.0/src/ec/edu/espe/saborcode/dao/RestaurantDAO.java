@@ -15,6 +15,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import org.bson.Document;
+import ec.edu.espe.saborcode.util.Money;
 import static ec.edu.espe.saborcode.util.MongoDBConnection.database;
 
 /**
@@ -29,11 +30,11 @@ public class RestaurantDAO {
     private static Document drinkDocument(Drink drink) {
         return new Document("_id", drink.getId())
         .append("name", drink.getName())
-        .append("price", drink.getPrice());
+        .append("price", new org.bson.types.Decimal128(Money.decimal(drink.getPrice())));
     }
 
     private static Drink toDrink(Document doc) {
-        return new Drink(doc.getInteger("_id"), doc.getString("name"),((Number) doc.get("price")).doubleValue());
+        return new Drink(doc.getInteger("_id"), doc.getString("name"),Money.decimal(doc.get("price")).doubleValue());
     }
 
     private static IOException mongoFailure() {
@@ -79,7 +80,7 @@ public class RestaurantDAO {
         try {
             return drinksCollection().updateOne(Filters.eq("_id", drink.getId()),
             Updates.combine(Updates.set("name", drink.getName()),
-            Updates.set("price", drink.getPrice()))).getMatchedCount() > 0;
+            Updates.set("price", new org.bson.types.Decimal128(Money.decimal(drink.getPrice()))))).getMatchedCount() > 0;
         } catch (MongoException ex) {
             throw mongoFailure();
         }
@@ -103,7 +104,7 @@ public class RestaurantDAO {
 
     private static Document dishDocument(Dish d) {
         return new Document("_id", d.getId()).append("name", d.getName())
-        .append("price", d.getPrice()).append("description", d.getDescription());
+        .append("price", new org.bson.types.Decimal128(Money.decimal(d.getPrice()))).append("description", d.getDescription());
     }
 
     private static Dish toDish(Document d) {
@@ -111,7 +112,7 @@ public class RestaurantDAO {
     }
 
     private static double number(Document d, String key) {
-        return d.get(key) instanceof Number n ? n.doubleValue() : 0.0;
+        return d.get(key) == null ? 0.0 : Money.decimal(d.get(key)).doubleValue();
     }
 
     public static void loadCloudMenu(MenuController menu) throws IOException {
@@ -196,7 +197,7 @@ public class RestaurantDAO {
         List<Document> extras = new ArrayList<>();
         for (ExtraPortion item : order.getExtraPortions()) {
             extras.add(new Document("_id", item.getId())
-            .append("name", item.getName()).append("price", item.getPrice()).append("quantity", item.getQuantity())
+            .append("name", item.getName()).append("price", new org.bson.types.Decimal128(Money.decimal(item.getPrice()))).append("quantity", item.getQuantity())
             .append("selectedPieces", item.getSelectedPieces()));
         }
         List<Document> sides = new ArrayList<>();
@@ -205,7 +206,10 @@ public class RestaurantDAO {
         }
         return new Document("tableNumber", order.getTableNumber()).append("details", details).append("drinks", drinks)
         .append("extraPortions", extras).append("sides", sides)
-        .append("subtotal", order.calculateSubtotal()).append("total", order.calculateTotal());
+        .append("subtotal", Money.stored(order.subtotalDecimal())).append("total", Money.stored(order.totalDecimal()))
+        .append("taxBase", Money.stored(order.taxBaseDecimal())).append("vatRate", new org.bson.types.Decimal128(Order.VAT_RATE))
+        .append("vat", Money.stored(order.vatDecimal())).append("tipPercentage", new org.bson.types.Decimal128(java.math.BigDecimal.valueOf(order.getTip().getPercentage())))
+        .append("tipAmount", Money.stored(order.tipDecimal()));
     }
 
     public static Order toOrder(Document doc) {
@@ -236,7 +240,7 @@ public class RestaurantDAO {
     public static List<Order> readPaidOrdersToday() throws IOException {
         try {
             List<Order> orders = new ArrayList<>();
-            for (Document d : collection("orders").find(Filters.and(Filters.eq("paid", true), Filters.eq("paidDate", today())))) {
+            for (Document d : collection("orders").find(Filters.and(Filters.eq("paid", true), Filters.gte("paidAt", ec.edu.espe.saborcode.util.DateUtil.start(ec.edu.espe.saborcode.util.DateUtil.today())), Filters.lt("paidAt", ec.edu.espe.saborcode.util.DateUtil.start(ec.edu.espe.saborcode.util.DateUtil.today().plusDays(1)))))) {
                 orders.add(toOrder(d));
             }
             return orders;
@@ -248,16 +252,15 @@ public class RestaurantDAO {
     public static String saveSalesReport(List<Order> orders) throws IOException {
         try {
             String id = UUID.randomUUID().toString();
-            List<Document> entries = new ArrayList<>();
-            double subtotal = 0;
-            double total = 0;
+            List<List<String>> rows = new ArrayList<>();
+            java.math.BigDecimal total = java.math.BigDecimal.ZERO;
             for (Order o : orders) {
-                subtotal += o.calculateSubtotal();
-                total += o.calculateTotal();
-                entries.add(orderDocument(o).append("orderId", o.getId()).append("paid", o.isPaid()));
+                rows.add(List.of(String.valueOf(o.getId()), String.valueOf(o.getTableNumber()), "$" + o.totalDecimal()));
+                total = total.add(o.totalDecimal());
             }
-            collection("salesReports").insertOne(new Document("_id", id).append("date", today()).append("createdAt", new Date())
-            .append("orders", entries).append("subtotal", subtotal).append("total", total));
+            collection("salesReports").insertOne(new Document("_id", id).append("reportType", "Ventas").append("period", today())
+            .append("generated", ec.edu.espe.saborcode.util.DateUtil.format(new Date())).append("columns", List.of("Pedido", "Mesa", "Total cobrado"))
+            .append("rows", rows).append("summary", "Total cobrado: $" + total).append("createdAt", new Date()));
             return id;
         } catch (MongoException ex) {
             throw mongoFailure();

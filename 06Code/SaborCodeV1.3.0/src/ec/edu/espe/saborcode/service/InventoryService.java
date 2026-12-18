@@ -27,7 +27,7 @@ public final class InventoryService {
     }
 
     public static String key(String name) {
-        return name.trim().toLowerCase(Locale.ROOT);
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     public static long amount(String text) {
@@ -49,7 +49,13 @@ public final class InventoryService {
             for (Document piece : OperationsDAO.list("chickenPieces", session, ne("active", false), ascending("_id"))) {
                 String name = "Presa: " + piece.getString("name");
                 String ingredientId = piece.getString("ingredientId");
-                CatalogService.ensureIngredient(session, ingredientId == null ? key(name) : ingredientId, name);
+                if (ingredientId == null) {
+                    Document existing = first("ingredients", session, eq("nameKey", key(name)));
+                    if (existing == null) existing = first("ingredients", session, eq("_id", key(name)));
+                    ingredientId = existing == null ? UUID.randomUUID().toString() : existing.getString("_id");
+                    update("chickenPieces", session, eq("_id", piece.get("_id")), set("ingredientId", ingredientId));
+                }
+                CatalogService.ensureIngredient(session, ingredientId, name);
             }
             for (String kind : List.of("dishes", "drinks", "extraPortions", "sides")) {
                 for (Document item : OperationsDAO.list(kind, session, ne("active", false), ascending("_id"))) {
@@ -94,7 +100,9 @@ public final class InventoryService {
         if (name.isBlank() || unit.isBlank() || minimum<0) {
             throw new IOException("Datos inválidos.");
         }
-        insert("ingredients", new Document("_id", key(name)).append("name", name.trim()).append("unit", unit.trim()).append("stock", stored(0)).append("minimum", stored(minimum)).append("active", true));
+        prepareCollections();
+        if (first("ingredients", eq("nameKey", key(name))) != null) throw new IOException("Ya existe un ingrediente con ese nombre.");
+        insert("ingredients", new Document("_id", UUID.randomUUID().toString()).append("nameKey", key(name)).append("name", name.trim()).append("unit", unit.trim()).append("stock", stored(0)).append("minimum", stored(minimum)).append("active", true));
     }
 
     public static void editIngredient(Manager.Session user, String id, String name, String unit, long minimum) throws IOException {
@@ -107,6 +115,7 @@ public final class InventoryService {
             if (d == null) {
                 throw new IOException("Ingrediente no existe.");
             }
+            if (first("ingredients", s, and(ne("_id", id), eq("nameKey", key(name)))) != null) throw new IOException("Ya existe un ingrediente con ese nombre.");
             boolean changed = !unit.equals(d.getString("unit"));
             boolean equivalent = changed && "porción".equals(d.getString("unit")) && "unidad".equals(unit) && "unidad".equals(defaultUnit(d.getString("name")));
             if (changed && !equivalent &&(stock(d) != 0 || first("inventoryMovements", s, eq("ingredient", id)) != null)) {
@@ -115,7 +124,7 @@ public final class InventoryService {
             if (changed && !equivalent) {
                 updateMany("recipes", s, eq("components.ingredient", id), set("needsReview", true));
             }
-            update("ingredients", s, eq("_id", id), combine(set("name", name.trim()), set("unit", unit), set("minimum", stored(minimum))));
+            update("ingredients", s, eq("_id", id), combine(set("name", name.trim()), set("nameKey", key(name)), set("unit", unit), set("minimum", stored(minimum))));
             return null;
         });
     }
@@ -159,9 +168,12 @@ public final class InventoryService {
                 throw new IOException("Receta no existe.");
             }
             update("recipes", s, eq("_id", id), inc("deleteRevision", 1));
-            if (first("orders", s, eq("active", true)) != null) {
-                throw new IOException("Cierre las cuentas abiertas antes de eliminar recetas.");
-            }
+            String[] parts = id.split(":", 2);
+            if (parts.length != 2) throw new IOException("Receta inválida.");
+            String path = "details".equals(parts[0]) ? "details.dish._id" : parts[0] + "._id";
+            int productId = Integer.parseInt(parts[1]);
+            if (first("orders", s, and(eq("active", true), eq(path, productId))) != null)
+                throw new IOException("Hay cuentas abiertas relacionadas con esta receta.");
             delete("recipes", s, eq("_id", id));
             return null;
         });

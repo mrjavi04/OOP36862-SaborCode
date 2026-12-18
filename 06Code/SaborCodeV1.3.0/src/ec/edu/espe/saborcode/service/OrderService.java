@@ -36,6 +36,19 @@ public final class OrderService {
         return new ArrayList<>(d.getList(kind, Document.class));
     }
 
+    private static List<Document> normalizeItems(List<Document> values) {
+        return values.stream().map(value -> {
+            Document copy = new Document(value);
+            if (copy.get("price") != null) copy.put("price", ec.edu.espe.saborcode.util.Money.stored(ec.edu.espe.saborcode.util.Money.decimal(copy.get("price"))));
+            if (copy.get("dish") instanceof Document dish) {
+                Document normalized = new Document(dish);
+                if (dish.get("price") != null) normalized.put("price", ec.edu.espe.saborcode.util.Money.stored(ec.edu.espe.saborcode.util.Money.decimal(dish.get("price"))));
+                copy.put("dish", normalized);
+            }
+            return copy;
+        }).toList();
+    }
+
     private static void compare(Document current, Document next, String kind, int index, boolean adding) throws IOException {
         for (String k:KINDS) {
             List<Document> a = items(current, k), b = items(next, k);
@@ -52,7 +65,7 @@ public final class OrderService {
                     a.remove(index);
                 }
             }
-            if (!a.equals(b)) {
+            if (!normalizeItems(a).equals(normalizeItems(b))) {
                 throw new IOException("La cuenta cambió en otra computadora. Vuelva a consultar.");
             }
         }
@@ -63,10 +76,10 @@ public final class OrderService {
         return openDiner(table).getString("customerToken");
     }
 
-    public static Document openDiner(int table) throws IOException {
+    private static Document openDiner(int table) throws IOException {
         RestaurantDAO.loadCloudTables();
         OperationsDAO.prepareCollections();
-        String token = UUID.randomUUID().toString().replace("-", "");
+        String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(java.util.Locale.ROOT);
         return OperationsDAO.transaction(s -> {
             if (update("tables", s, and(eq("_id", table), ne("active", false)), inc("operationRevision", 1)).getMatchedCount() != 1) {
                 throw new IOException("Mesa no existe.");
@@ -89,7 +102,7 @@ public final class OrderService {
             Document d = current(s, id);
             String code = d.getString("customerToken");
             if (code == null) {
-                code = UUID.randomUUID().toString().replace("-", "");
+                code = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(java.util.Locale.ROOT);
                 update("orders", s, eq("_id", id), set("customerToken", code));
             }
             return code;
@@ -125,7 +138,10 @@ public final class OrderService {
                 CatalogService.requireAvailable(s, kind, line.productId(), line.units(), item);
                 Map<String, Long> amounts = InventoryService.requirements(s, kind+":"+line.productId(), line.units());
                 amounts.forEach((k, v) -> total.merge(k, v, Math::addExact));
-                entries.add(new Document("kind", kind).append("index", index).append("description", line.label()).append("reserved", reservation(amounts)));
+                List<String> selectedPieces = line.units().stream().map(UnitSelection::piece).filter(Objects::nonNull).filter(v -> !v.isBlank()).distinct().toList();
+                List<String> selectedSides = line.units().stream().flatMap(u -> u.sides().keySet().stream()).distinct().toList();
+                entries.add(new Document("kind", kind).append("index", index).append("description", line.label()).append("reserved", reservation(amounts))
+                    .append("selectedPieces", selectedPieces).append("selectedSides", selectedSides));
             }
             int ticket = OperationsDAO.sequence(s, "kitchen_sequence");
             for (var e:total.entrySet()) {
@@ -267,16 +283,16 @@ public final class OrderService {
 
     public static void pay(Manager.Session user, Order order) throws IOException {
         AuthorizationService.require(user, Permission.PAY);
-        order.setTip(new Tip(0));
         OperationsDAO.prepareCollections();
         Document next = RestaurantDAO.orderDocument(order);
         OperationsDAO.transaction(s -> {
             Document old = current(s, order.getId());
             compare(old, next, "", 0, false);
+            if (KINDS.stream().allMatch(k -> items(old, k).isEmpty())) throw new IOException("No se puede cobrar una cuenta vacía.");
             if (first("kitchenOrders", s, and(eq("orderId", order.getId()), nin("state", "DELIVERED", "CANCELLED"))) != null) {
                 throw new IOException("Existen órdenes que aún no se entregaron.");
             }
-            update("orders", s, eq("_id", order.getId()), combine(new Document("$set", next), unset("tipPercentage"), set("paid", true), set("paidDate", RestaurantDAO.today()), set("paidAt", new Date()), set("updatedAt", new Date()), inc("operationRevision", 1)));
+            update("orders", s, eq("_id", order.getId()), combine(new Document("$set", next), unset("paidDate"), set("paid", true), set("paidAt", new Date()), set("updatedAt", new Date()), inc("operationRevision", 1)));
             updateMany("waiterCalls", s, and(eq("orderId", order.getId()), ne("state", "DONE")), set("state", "DONE"));
             return null;
         });

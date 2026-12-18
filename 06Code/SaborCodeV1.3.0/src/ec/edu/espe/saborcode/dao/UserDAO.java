@@ -37,6 +37,31 @@ public final class UserDAO {
         }
     }
 
+    public static boolean isEmpty() throws IOException {
+        return collection("users").countDocuments() == 0;
+    }
+
+    public static void bootstrap(Document account) throws IOException {
+        OperationsDAO.transaction(s -> {
+            collection("counters").updateOne(s, Filters.eq("_id", "first_admin_lock"), Updates.inc("revision", 1), new UpdateOptions().upsert(true));
+            if (collection("users").countDocuments(s) != 0) throw new IOException("La base ya tiene usuarios. Inicie sesión.");
+            collection("users").insertOne(s, account);
+            return null;
+        });
+    }
+
+    public static void recordLoginFailure(String id) throws IOException {
+        Document account = collection("users").findOneAndUpdate(Filters.eq("_id", id), Updates.inc("failedLogins", 1),
+            new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER));
+        if (account != null && account.getInteger("failedLogins", 0) >= 3) {
+            collection("users").updateOne(Filters.eq("_id", id), Updates.combine(Updates.set("lockedUntil", new Date(System.currentTimeMillis() + 30_000)), Updates.set("failedLogins", 0)));
+        }
+    }
+
+    public static void clearLoginFailures(String id) throws IOException {
+        collection("users").updateOne(Filters.eq("_id", id), Updates.combine(Updates.unset("lockedUntil"), Updates.set("failedLogins", 0)));
+    }
+
     public static void insertAccount(Document account) throws IOException {
         try {
             collection("users").insertOne(account);
@@ -53,7 +78,7 @@ public final class UserDAO {
     public static void deleteAccount(String actor, String id, String role) throws IOException {
         OperationsDAO.prepareCollections();
         OperationsDAO.transaction(s -> {
-            collection("settings").updateOne(s, Filters.eq("_id", "user_delete_lock"), Updates.inc("revision", 1), new UpdateOptions().upsert(true));
+            collection("counters").updateOne(s, Filters.eq("_id", "user_delete_lock"), Updates.inc("revision", 1), new UpdateOptions().upsert(true));
             Document a = collection("users").find(s, Filters.eq("_id", actor)).first(), target = collection("users").find(s, Filters.eq("_id", id)).first();
             if (a == null || Boolean.FALSE.equals(a.getBoolean("active")) || !role.equals(ec.edu.espe.saborcode.model.Role.fromStored(a.getString("role")).name()) || target == null || actor.equals(id)) {
                 throw new IOException("Cuenta o permisos cambiaron.");
@@ -65,7 +90,7 @@ public final class UserDAO {
             if ("DEVELOPER".equals(targetRole) && collection("users").countDocuments(s, Filters.and(Filters.eq("role", "DEVELOPER"), Filters.ne("active", false))) <= 1) {
                 throw new IOException("Debe conservar al menos un desarrollador activo.");
             }
-            collection("users").deleteOne(s, Filters.eq("_id", id));
+            collection("users").updateOne(s, Filters.eq("_id", id), Updates.combine(Updates.set("active", false), Updates.set("deletedAt", new Date())));
             return null;
         });
     }

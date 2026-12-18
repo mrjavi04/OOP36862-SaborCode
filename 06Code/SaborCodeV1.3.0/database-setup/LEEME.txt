@@ -1,11 +1,9 @@
-SaborCodeV1.3.0 - Datos opcionales para una instalación nueva
+SaborCodeV1.3.0 — Configuración nueva
 
-Si el restaurante ya usa MongoDB Atlas, NO importe estos archivos. No se necesitan para ejecutar el programa. No elimine ni reemplace colecciones existentes.
+En una base NUEVA, SaborCode crea automáticamente las 15 colecciones y los índices al iniciar. También aparece la configuración del primer administrador si no hay usuarios. No existe una contraseña predeterminada.
 
-Para una base SaborCode nueva y vacía, con una cuenta autorizada:
-1. Abra MongoDB Compass y conecte al cluster nuevo.
-2. Cree la base SaborCode y las colecciones dishes, chickenPieces, drinks, sides, extraPortions y tables. Alternativamente, cree los registros desde los CRUD del programa.
-3. En cada colección vacía, seleccione Add Data > Import JSON or CSV file, elija el archivo JSON del mismo nombre y use JSON. Importe cada archivo una sola vez. No use opciones de reemplazo ni borre colecciones con datos.
-4. Configure una cuenta autorizada siguiendo el LEEME principal. Inicie sesión como ADMIN o DEVELOPER y use Inventario > Configurar inventario inicial; revise las recetas y reabastezca las cantidades reales antes de registrar pedidos.
+Alternativamente, ejecute Inicializar_MongoDB.js en mongosh conectado a un clúster de pruebas recién creado. Es opcional: la aplicación también realiza esa inicialización.
 
-Estos archivos contienen los antiguos datos de ejemplo del catálogo y mesas. No son una copia de la base actual y no incluyen usuarios, contraseñas, pedidos, recetas ni existencias. Los datos del negocio durante la ejecución se consultan únicamente en MongoDB.
+Los JSON ilustrativos de catálogo y mesas son únicamente para una instalación vacía. Si se desea usar esos datos, importarlos ANTES de abrir por primera vez la aplicación para que la migración de nombres y tipos pueda normalizarlos. No importarlos en Atlas de producción, ni usar opciones de reemplazo.
+
+Para una base existente: no importar estos JSON, respaldar todos los datos y cerrar SaborCode en todas las computadoras. Probar la migración primero en un clúster independiente con copia de datos. La migración no cambia los IDs de registros anteriores, migra campos monetarios, nombres normalizados, cantidades antiguas y fechas de pago históricas; conserva la colección settings para consulta histórica y copia los contadores a counters. Si encuentra nombres duplicados, se detiene sin seleccionar ni borrar registros automáticamente. El proceso debe ejecutarse con una sola instancia antes de actualizar los demás equipos.

@@ -14,6 +14,7 @@ public class OrderDetail {
 
     public OrderDetail(Dish dish, int quantity) {
         this.dish = dish;
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
         this.selectedPieces = "";
         this.removedIngredients = "";
@@ -22,6 +23,7 @@ public class OrderDetail {
 
     public OrderDetail(Dish dish, int quantity, String selectedPieces) {
         this.dish = dish;
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
         this.selectedPieces =(selectedPieces != null) ? selectedPieces : "";
         this.removedIngredients = "";
@@ -30,6 +32,7 @@ public class OrderDetail {
 
     public OrderDetail(Dish dish, int quantity, String selectedPieces, String removedIngredients) {
         this.dish = dish;
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
         this.selectedPieces =(selectedPieces != null) ? selectedPieces : "";
         this.removedIngredients =(removedIngredients != null) ? removedIngredients : "";
@@ -38,6 +41,7 @@ public class OrderDetail {
 
     public OrderDetail(Dish dish, int quantity, String selectedPieces, String removedIngredients, String unitSummary) {
         this.dish = dish;
+        if (quantity < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         this.quantity = quantity;
         this.selectedPieces =(selectedPieces != null) ? selectedPieces : "";
         this.removedIngredients =(removedIngredients != null) ? removedIngredients : "";
@@ -65,7 +69,11 @@ public class OrderDetail {
     }
 
     public double getSubtotal() {
-        return dish.getPrice() * quantity;
+        return subtotalDecimal().doubleValue();
+    }
+
+    public java.math.BigDecimal subtotalDecimal() {
+        return ec.edu.espe.saborcode.util.Money.round(java.math.BigDecimal.valueOf(dish.getPrice()).multiply(java.math.BigDecimal.valueOf(quantity)));
     }
 
     @Override

@@ -195,7 +195,7 @@ public class FrmDrink extends javax.swing.JFrame {
     }
 
     private double readPrice() {
-        return Double.parseDouble(txtPrice.getText().trim().replace(',', '.'));
+        return ec.edu.espe.saborcode.util.Money.parsePrice(txtPrice.getText());
     }
 
     private void showAll() throws java.io.IOException {
@@ -232,7 +232,7 @@ public class FrmDrink extends javax.swing.JFrame {
     private void change(String operation) {
         try {
             ec.edu.espe.saborcode.model.Manager.requireAdmin(session);
-            int id = readId();
+            int id = operation.equals("create") ? 0 : readId();
             boolean ok;
             switch (operation) {
                 case "create":

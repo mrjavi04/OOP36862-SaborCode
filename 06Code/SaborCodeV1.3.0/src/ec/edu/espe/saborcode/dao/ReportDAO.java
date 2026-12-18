@@ -14,7 +14,7 @@ import static com.mongodb.client.model.Sorts.*;
  */
 public final class ReportDAO {
     public static List<Document> paid(LocalDate from, LocalDate to) throws IOException {
-        return OperationsDAO.list("orders", and(eq("paid", true), or(and(gte("paidAt", DateUtil.start(from)), lt("paidAt", DateUtil.start(to.plusDays(1)))), and(eq("paidAt", null), gte("paidDate", from.toString()), lte("paidDate", to.toString())))), ascending("paidAt", "_id"));
+        return OperationsDAO.list("orders", and(eq("paid", true), gte("paidAt", DateUtil.start(from)), lt("paidAt", DateUtil.start(to.plusDays(1)))), ascending("paidAt", "_id"));
     }
 
     public static List<Document> movements(LocalDate from, LocalDate to) throws IOException {

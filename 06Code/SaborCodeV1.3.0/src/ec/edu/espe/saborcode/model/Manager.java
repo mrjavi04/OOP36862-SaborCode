@@ -43,25 +43,25 @@ public class Manager {
     }
 
     public double calculateSubtotalSum(List<Order> orders) {
-        double sum = 0.0;
+        java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
         if (orders == null) {
-            return sum;
+            return sum.doubleValue();
         }
         for (Order o : orders) {
-            sum += o.calculateSubtotal();
+            sum = sum.add(o.subtotalDecimal());
         }
-        return sum;
+        return sum.doubleValue();
     }
 
     public double calculateTotalSum(List<Order> orders) {
-        double sum = 0.0;
+        java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
         if (orders == null) {
-            return sum;
+            return sum.doubleValue();
         }
         for (Order o : orders) {
-            sum += o.calculateTotal();
+            sum = sum.add(o.totalDecimal());
         }
-        return sum;
+        return sum.doubleValue();
     }
 
     public String generateDailySalesReport(List<Order> orders) throws IOException {
@@ -78,7 +78,10 @@ public class Manager {
         private final String id;
         private final String username;
         private final String role;
-        private boolean closed;
+        private volatile boolean closed;
+        private volatile long lastActivity = System.currentTimeMillis();
+        public void touchActivity() { if (!expired()) lastActivity = System.currentTimeMillis(); }
+        public boolean expired() { return customerOrder == null && System.currentTimeMillis() - lastActivity >= 15 * 60_000L; }
         private Integer customerOrder;
         private String tableToken;
         private String accountFingerprint;
@@ -166,21 +169,25 @@ public class Manager {
         if (data == null || !active(data) || password == null || password.length > 256 || Role.fromStored(data.getString("role")) == Role.DINER) {
             return null;
         }
+        if (data.get("lockedUntil") instanceof java.util.Date until && until.getTime() > System.currentTimeMillis()) return null;
         if (!ALGORITHM.equals(data.getString("algorithm")) || !Integer.valueOf(ITERATIONS).equals(data.getInteger("iterations"))) {
             throw new IOException("Configuración de credenciales no compatible.");
         }
         byte[] salt = Base64.getDecoder().decode(data.getString("salt"));
         byte[] expected = Base64.getDecoder().decode(data.getString("hash"));
         if (!MessageDigest.isEqual(expected, PasswordUtil.hash(password, salt))) {
+            UserDAO.recordLoginFailure(data.getString("_id"));
             return null;
         }
+        UserDAO.clearLoginFailures(data.getString("_id"));
         Session result = new Session(data.getString("_id"), data.getString("username"), roleOf(data));
         result.accountFingerprint = data.getString("hash");
         return result;
     }
 
     public static void requireSession(Session session) throws IOException {
-        if (session == null || session.closed) {
+        if (session == null || session.closed || session.expired()) {
+            if (session != null) session.close();
             throw new IOException("Inicie sesión.");
         }
         if (session.customerOrder != null) {
@@ -208,6 +215,7 @@ public class Manager {
         requireAdmin(session);
         List<Document> result = new ArrayList<>();
         for (Document account : UserDAO.readAccounts()) {
+            if (account.get("deletedAt") != null) continue;
             if (!DEVELOPER.equals(session.role) &&(DEVELOPER.equals(roleOf(account)) || ADMIN.equals(roleOf(account)))) {
                 continue;
             }
@@ -282,8 +290,9 @@ public class Manager {
         }
     }
 
-    public static Session loginDiner(int table) throws IOException {
-        Document order = ec.edu.espe.saborcode.service.OrderService.openDiner(table);
+    public static Session loginDiner(int table, String code) throws IOException {
+        Document order = OperationsDAO.customerOrder(table, code == null ? "" : code.trim());
+        if (order == null) throw new IOException("Mesa o código inválido. Solicite el código al mesero.");
         Session result = new Session("diner", "Mesa " + table, "DINER");
         result.customerOrder = order.getInteger("_id");
         result.tableToken = order.getString("customerToken");

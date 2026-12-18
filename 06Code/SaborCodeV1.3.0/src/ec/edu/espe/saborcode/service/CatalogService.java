@@ -6,6 +6,7 @@ import ec.edu.espe.saborcode.model.*;
 import java.io.IOException;
 import java.util.*;
 import org.bson.Document;
+import ec.edu.espe.saborcode.util.Money;
 import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Sorts.*;
 import static com.mongodb.client.model.Updates.*;
@@ -35,56 +36,62 @@ public final class CatalogService {
 
     public static List<Document> list(Manager.Session user, String kind) throws IOException {
         authorize(user, kind);
-        return OperationsDAO.list(kind, new Document(), ascending("_id"));
+        return OperationsDAO.list(kind, eq("deletedAt", null), ascending("_id"));
     }
 
     public static void save(Manager.Session user, String kind, int id, String name, double price, String description, int capacity, boolean create) throws IOException {
         authorize(user, kind);
-        if (id <= 0 ||(!kind.equals("tables") && name.isBlank()) ||(priced(kind) &&(!Double.isFinite(price) || price<0)) ||(kind.equals("tables") && capacity <= 0)) {
+        if ((!create && id <= 0) ||(!kind.equals("tables") && name.isBlank()) ||(kind.equals("tables") && capacity <= 0)) {
             throw new IOException("Datos inválidos.");
         }
+        if (priced(kind)) Money.price(price);
         prepareCollections();
         transaction(s -> {
-            Document old = first(kind, s, eq("_id", id));
+            int recordId = create && id <= 0 ? OperationsDAO.nextCatalogId(s, kind) : id;
+            Document old = first(kind, s, eq("_id", recordId));
             if (create && old != null) {
                 throw new IOException("ID existente; seleccione el registro para editar o reactivar.");
             }
-            if (!create && old == null) {
+            if (!create && (old == null || old.get("deletedAt") != null)) {
                 throw new IOException("Registro no existe.");
             }
-            if (kind.equals("tables") && old != null && first("orders", s, and(eq("tableNumber", id), eq("active", true))) != null) {
+            if (kind.equals("tables") && old != null && first("orders", s, and(eq("tableNumber", recordId), eq("active", true))) != null) {
                 throw new IOException("No se modifica una mesa ocupada.");
             }
-            if (!kind.equals("tables") && first(kind, s, and(ne("_id", id), eq("name", name.trim()))) != null) {
+            if (!kind.equals("tables") && first(kind, s, and(ne("_id", recordId), eq("nameKey", InventoryService.key(name)))) != null) {
                 throw new IOException("Ya existe un registro con ese nombre.");
             }
             Document fields = new Document();
             if (kind.equals("tables")) {
                 fields.append("capacity", capacity);
             } else {
-                fields.append("name", name.trim());
+                fields.append("name", name.trim()).append("nameKey", InventoryService.key(name));
             }
             if (priced(kind)) {
-                fields.append("price", price);
+                fields.append("price", Money.stored(Money.price(price)));
             }
             if (kind.equals("dishes")) {
                 fields.append("description", description.trim());
             }
             if (kind.equals("chickenPieces")) {
-                String ingredient = old == null?"presa: #"+id:old.getString("ingredientId");
+                String ingredient = old == null ? null : old.getString("ingredientId");
+                if (old == null) {
+                    Document existing = first("ingredients", s, eq("nameKey", InventoryService.key("Presa: " + name)));
+                    ingredient = existing == null ? UUID.randomUUID().toString() : existing.getString("_id");
+                }
                 if (ingredient == null) {
                     ingredient = InventoryService.key("Presa: "+old.getString("name"));
                 }
                 fields.append("ingredientId", ingredient);
                 ensureIngredient(s, ingredient, "Presa: "+name.trim());
                 if (old != null && !Objects.equals(old.getString("name"), name.trim())) {
-                    update("ingredients", s, eq("_id", ingredient), set("name", "Presa: "+name.trim()));
+                    update("ingredients", s, eq("_id", ingredient), combine(set("name", "Presa: "+name.trim()), set("nameKey", InventoryService.key("Presa: "+name.trim()))));
                 }
             }
             if (create) {
-                insert(kind, s, new Document(fields).append("_id", id).append("active", true));
+                insert(kind, s, new Document(fields).append("_id", recordId).append("active", true));
             } else {
-                update(kind, s, eq("_id", id), new Document("$set", fields));
+                update(kind, s, eq("_id", recordId), new Document("$set", fields));
             }
             if (kind.equals("tables")) {
                 return null;
@@ -92,10 +99,10 @@ public final class CatalogService {
             if (kind.equals("chickenPieces")) {
                 return null;
             }
-            String rid = recipeId(kind, id);
+            String rid = recipeId(kind, recordId);
             Document recipe = first("recipes", s, eq("_id", rid));
             if (recipe == null) {
-                createRecipeDraft(s, kind, id, name.trim(), description);
+                createRecipeDraft(s, kind, recordId, name.trim(), description);
             } else {
                 Document changes = new Document("name", name.trim());
                 if (kind.equals("dishes") && !Objects.equals(old == null?null:old.getString("description"), description.trim())) {
@@ -134,7 +141,9 @@ public final class CatalogService {
         if (allowsPiece && ingredient.equals("presa de pollo")) {
             ingredient = "@piece";
         } else {
-            ensureIngredient(session, ingredient, name);
+            Document existing = first("ingredients", session, eq("nameKey", InventoryService.key(name)));
+            if (existing != null) ingredient = existing.getString("_id");
+            else { ingredient = UUID.randomUUID().toString(); ensureIngredient(session, ingredient, name); }
         }
         components.add(new Document("ingredient", ingredient)
                 .append("amount", stored(1000))
@@ -143,7 +152,7 @@ public final class CatalogService {
 
     static void ensureIngredient(ClientSession s, String id, String name) throws IOException {
         if (first("ingredients", s, eq("_id", id)) == null) {
-            insert("ingredients", s, new Document("_id", id).append("name", name).append("unit", InventoryService.defaultUnit(name)).append("stock", stored(0)).append("minimum", stored(1000)).append("active", true));
+            insert("ingredients", s, new Document("_id", id).append("name", name).append("nameKey", InventoryService.key(name)).append("unit", InventoryService.defaultUnit(name)).append("stock", stored(0)).append("minimum", stored(1000)).append("active", true));
         }
     }
 
@@ -152,7 +161,7 @@ public final class CatalogService {
         prepareCollections();
         transaction(s -> {
             Document item = first(kind, s, eq("_id", id));
-            if (item == null) {
+            if (item == null || item.get("deletedAt") != null) {
                 throw new IOException("Registro no existe.");
             }
             if (update(kind, s, eq("_id", id), inc("deleteRevision", 1)).getMatchedCount() != 1) {
@@ -166,13 +175,24 @@ public final class CatalogService {
                 case "tables" -> "tableNumber";
                 default -> null;
             };
-            if (first("orders", s, path == null || kind.equals("sides")?eq("active", true):and(eq("active", true), eq(path, id))) != null) {
+            if (first("orders", s, path == null ? and(eq("active", true), or(eq("details.selectedPieces", item.getString("name")), eq("extraPortions.selectedPieces", item.getString("name")))) : and(eq("active", true), eq(path, id))) != null) {
                 throw new IOException("Hay cuentas abiertas relacionadas; cierre las cuentas antes de eliminar.");
             }
-            if (!kind.equals("tables") && !kind.equals("chickenPieces")) {
-                delete("recipes", s, eq("_id", recipeId(kind, id)));
+            if (kind.equals("sides") && first("kitchenOrders", s, and(nin("state", "DELIVERED", "CANCELLED"), eq("lines.selectedSides", item.getString("name")))) != null)
+                throw new IOException("Acompañamiento reservado en una orden pendiente.");
+            if (kind.equals("chickenPieces")) {
+                String ingredient = item.getString("ingredientId");
+                if (ingredient == null) ingredient = InventoryService.key("Presa: " + item.getString("name"));
+                if (first("kitchenOrders", s, and(nin("state", "DELIVERED", "CANCELLED"), eq("reserved.ingredient", ingredient))) != null)
+                    throw new IOException("Presa reservada en una orden pendiente.");
+                if (first("recipes", s, and(ne("active", false), eq("components.ingredient", ingredient))) != null)
+                    throw new IOException("Ingrediente utilizado en una receta activa.");
+                update("ingredients", s, eq("_id", ingredient), set("active", false));
             }
-            delete(kind, s, eq("_id", id));
+            if (!kind.equals("tables") && !kind.equals("chickenPieces")) {
+                update("recipes", s, eq("_id", recipeId(kind, id)), set("active", false));
+            }
+            update(kind, s, eq("_id", id), combine(set("active", false), set("deletedAt", new Date())));
             return null;
         });
     }
@@ -202,7 +222,7 @@ public final class CatalogService {
         }
         Document actual = first(collection, s, eq("_id", id));
         Document chosen = kind.equals("details")?item.get("dish", Document.class):item;
-        if (!Objects.equals(actual.get("name"), chosen.get("name")) ||(priced(collection) && Double.compare(((Number) actual.get("price")).doubleValue(),((Number) chosen.get("price")).doubleValue()) != 0) ||(kind.equals("details") && !Objects.equals(actual.get("description"), chosen.get("description")))) {
+        if (!Objects.equals(actual.get("name"), chosen.get("name")) ||(priced(collection) && Money.decimal(actual.get("price")).compareTo(Money.decimal(chosen.get("price"))) != 0) ||(kind.equals("details") && !Objects.equals(actual.get("description"), chosen.get("description")))) {
             throw new IOException("El producto cambió. Vuelva a seleccionarlo.");
         }
         for (UnitSelection u:units) {

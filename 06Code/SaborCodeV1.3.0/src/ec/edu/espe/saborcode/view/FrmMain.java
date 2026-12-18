@@ -25,6 +25,10 @@ public class FrmMain extends javax.swing.JFrame {
     private final Manager.Session session;
     private final OrderController orderController;
     private FrmUsers usersForm;
+    private FrmReports reportsForm;
+    private final Map<String, FrmOperations> openOperations = new LinkedHashMap<>();
+    private javax.swing.Timer inactivityTimer;
+    private java.awt.event.AWTEventListener activityListener;
     private final List<FrmOperations> operationForms = new ArrayList<>();
     private List<UnitSelection> configuredUnits = new ArrayList<>();
     private FrmDrink drinksForm;
@@ -38,18 +42,39 @@ public class FrmMain extends javax.swing.JFrame {
         this.orderController = new OrderController(session);
         this.username = session == null ? "Sin sesión" : session.getUsername();
         initComponents();
+        JMenuItem codeItem = new JMenuItem("Consultar código de mesa");
+        codeItem.setEnabled(allowed(Permission.TABLE_MANAGE));
+        codeItem.addActionListener(e -> runAction(Permission.TABLE_MANAGE, this::tableCode));
+        mnuTables.add(codeItem);
         lblSession.setText("Sesión: " + username +(session == null ? "" : " | " + session.getRole()) + " | MongoDB Atlas");
         applyPermissions();
+        configureShortcuts();
+        monitorInactivity();
         if (session != null && session.getCustomerOrder() != null) {
             installDinerActions();
         }
         setLocationRelativeTo(null);
         setMinimumSize(new Dimension(660, 440));
         if (session != null) {
-            runAction(Permission.MENU,() -> {
-                catalog();
-                return allowed(Permission.TABLE_VIEW) ? refreshTables() : showCatalog();
-            });
+            boolean showTables = allowed(Permission.TABLE_VIEW);
+            lblStatus.setText("Cargando datos...");
+            menuBar.setVisible(false);
+            new SwingWorker<Object, Void>() {
+                protected Object doInBackground() throws Exception {
+                    return showTables ? orderController.tables() : catalog();
+                }
+                protected void done() {
+                    if (!isDisplayable()) return;
+                    menuBar.setVisible(true);
+                    try {
+                        Object data = get();
+                        if (data instanceof MenuController menu) renderCatalog(menu);
+                        else if (data instanceof List<?> tables) renderTables(tables.stream().map(Table.class::cast).toList());
+                    } catch (Exception ex) {
+                        lblStatus.setText("No se pudieron cargar los datos. Intente desde el menú.");
+                    }
+                }
+            }.execute();
         }
     }
 
@@ -116,12 +141,56 @@ public class FrmMain extends javax.swing.JFrame {
         for (JMenu menu:List.of(mnuTables, mnuOrders, mnuKitchen, mnuInventory, mnuAttention, mnuAdmin, mnuProducts)) {
             boolean enabled = false;
             for (int i = 0; i<menu.getItemCount(); i++) {
-                if (menu.getItem(i) != null && menu.getItem(i).isEnabled()) {
-                    enabled = true;
+                if (menu.getItem(i) != null) {
+                    menu.getItem(i).setVisible(menu.getItem(i).isEnabled());
+                    if (menu.getItem(i).isEnabled()) enabled = true;
                 }
             }
             menu.setEnabled(enabled);
+            menu.setVisible(enabled);
         }
+    }
+
+    private void configureShortcuts() {
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (int i = 0; i < menuBar.getMenuCount(); i++) {
+            JMenu menu = menuBar.getMenu(i);
+            for (char c : menu.getText().toUpperCase(Locale.ROOT).toCharArray()) {
+                if (Character.isLetter(c) && used.add((int)c)) {
+                    menu.setMnemonic(c);
+                    break;
+                }
+            }
+            for (int j = 0; j < menu.getItemCount(); j++) {
+                JMenuItem item = menu.getItem(j);
+                if (item == null) continue;
+                java.util.Set<Character> assigned = new java.util.HashSet<>();
+                for (int k = 0; k < j; k++) if (menu.getItem(k) != null) assigned.add((char)menu.getItem(k).getMnemonic());
+                for (char c : item.getText().toUpperCase(Locale.ROOT).toCharArray()) {
+                    if (Character.isLetter(c) && !assigned.contains(c)) { item.setMnemonic(c); break; }
+                }
+            }
+        }
+        itmLogout.setAccelerator(KeyStroke.getKeyStroke("control L"));
+        itmCatalog.setAccelerator(KeyStroke.getKeyStroke("control M"));
+        itmAddDish.setAccelerator(KeyStroke.getKeyStroke("control N"));
+        itmReport.setAccelerator(KeyStroke.getKeyStroke("control R"));
+        itmTables.setAccelerator(KeyStroke.getKeyStroke("control T"));
+    }
+
+    private void monitorInactivity() {
+        if (session == null || session.getCustomerOrder() != null) return;
+        activityListener = event -> session.touchActivity();
+        java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(activityListener,
+            java.awt.AWTEvent.KEY_EVENT_MASK | java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK);
+        inactivityTimer = new javax.swing.Timer(15000, event -> {
+            if (session.expired()) {
+                closeWindows();
+                new FrmLogin().setVisible(true);
+                JOptionPane.showMessageDialog(null, "Sesión cerrada por inactividad.");
+            }
+        });
+        inactivityTimer.start();
     }
 
     private List<UnitSelection> plainUnits(int qty) {
@@ -129,7 +198,11 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Void showOperations(String mode) throws IOException {
-        FrmOperations form = new FrmOperations(session, mode);
+        FrmOperations form = openOperations.get(mode);
+        if (form != null && form.isDisplayable()) { form.toFront(); return null; }
+        operationForms.removeIf(f -> !f.isDisplayable());
+        form = new FrmOperations(session, mode);
+        openOperations.put(mode, form);
         operationForms.add(form);
         form.setLocationRelativeTo(this);
         form.setVisible(true);
@@ -145,7 +218,9 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Void tableCode() throws IOException {
-        return refreshTables();
+        Order order = chooseOrder("Código de mesa", true);
+        JOptionPane.showMessageDialog(this, "Mesa " + order.getTableNumber() + "\nCódigo: " + orderController.tableCode(order.getId()), "Código para el comensal", JOptionPane.INFORMATION_MESSAGE);
+        return null;
     }
 
     private Void callWaiter() throws IOException {
@@ -207,7 +282,11 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Void refreshTables() throws IOException {
-        List<Table> tables = orderController.tables();
+        renderTables(orderController.tables());
+        return null;
+    }
+
+    private void renderTables(List<Table> tables) {
         long free = tables.stream().filter(table -> table.getCurrentOrder() == null).count();
         lblSection.setText("Estado del restaurante — " + free + " libres / "
                 + (tables.size() - free) + " ocupadas");
@@ -218,7 +297,6 @@ public class FrmMain extends javax.swing.JFrame {
         }
         scrollContent.setViewportView(grid);
         lblStatus.setText("Datos consultados en MongoDB.");
-        return null;
     }
 
     private JPanel createTableTile(Table table) {
@@ -296,7 +374,8 @@ public class FrmMain extends javax.swing.JFrame {
     private Void openTable() throws IOException {
         Table t = chooseTable("Abrir mesa", table -> table.getCurrentOrder() == null);
         if (confirm("Abrir mesa " + t.getTableNumber() + " para un nuevo pedido?")) {
-            orderController.open(t.getTableNumber());
+            String code = orderController.open(t.getTableNumber());
+            JOptionPane.showMessageDialog(this, "Mesa " + t.getTableNumber() + "\nCódigo: " + code, "Entregar código al comensal", JOptionPane.INFORMATION_MESSAGE);
             refreshTables();
             lblStatus.setText("Mesa abierta. Use el menú Pedidos para agregar productos.");
         }
@@ -304,7 +383,11 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private Void showCatalog() throws IOException {
-        MenuController c = catalog();
+        renderCatalog(catalog());
+        return null;
+    }
+
+    private void renderCatalog(MenuController c) {
         StringBuilder text = new StringBuilder("PLATOS\n");
         for (Dish d : c.getMenu()) {
             text.append(d).append("\n");
@@ -326,7 +409,6 @@ public class FrmMain extends javax.swing.JFrame {
             text.append(p).append("\n");
         }
         display("Catálogo del restaurante", text.toString());
-        return null;
     }
 
     private OrderDetail configureDish(JDialog parent, MenuController c, Dish dish, int qty) throws IOException {
@@ -511,7 +593,7 @@ public class FrmMain extends javax.swing.JFrame {
                     line.quantity(), line.label().replace('\n', ' '), money(line.subtotal())
                 });
             }
-            double amount = lines.stream().mapToDouble(CartLine::subtotal).sum();
+            double amount = lines.stream().map(l -> java.math.BigDecimal.valueOf(l.subtotal())).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add).doubleValue();
             total.setText("Total nuevo pedido: "+money(amount)+" | Cuenta previa: "+money(account.calculateTotal()));
             send.setEnabled(!lines.isEmpty());
             remove.setEnabled(false);
@@ -631,7 +713,10 @@ public class FrmMain extends javax.swing.JFrame {
         for (Side s : order.getSides()) {
             text.append("Acompañamiento: ").append(s).append("\n");
         }
-        text.append("\nSubtotal: ").append(money(order.calculateSubtotal()));
+        text.append("\nBase imponible: ").append(money(order.taxBaseDecimal().doubleValue()));
+        text.append("\nIVA incluido (15 %): ").append(money(order.vatDecimal().doubleValue()));
+        text.append("\nSubtotal con IVA: ").append(money(order.calculateSubtotal()));
+        if (order.isPaid()) text.append("\nPropina: ").append(money(order.tipDecimal().doubleValue()));
 
         text.append("\nTOTAL: ").append(money(order.calculateTotal())).append("\n");
         return text.toString();
@@ -694,7 +779,13 @@ public class FrmMain extends javax.swing.JFrame {
         if (order.getDetails().isEmpty() && order.getDrinks().isEmpty() && order.getExtraPortions().isEmpty() && order.getSides().isEmpty()) {
             throw new IllegalArgumentException("No se puede cobrar un pedido vacío.");
         }
-        order.setTip(new Tip(0));
+        JSpinner tip = new JSpinner(new SpinnerNumberModel(0, 0, 30, 1));
+        JPanel payment = new JPanel(new GridLayout(0, 1));
+        payment.add(new JLabel("Precio con IVA incluido: " + money(order.calculateSubtotal())));
+        payment.add(new JLabel("Propina opcional (0–30 %):"));
+        payment.add(tip);
+        if (JOptionPane.showConfirmDialog(this, payment, "Cobrar pedido", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return null;
+        order.setTip(new Tip(((Number)tip.getValue()).doubleValue()));
         if (confirm("Registrar el pago de " + money(order.calculateTotal()) + "?")) {
             orderController.pay(order);
             showOrder(order);
@@ -791,11 +882,15 @@ public class FrmMain extends javax.swing.JFrame {
         ReportService.save(session, report);
         JOptionPane.showMessageDialog(this, "Reporte de jornada guardado en MongoDB.");
         closeWindows();
-        System.exit(0);
+        new FrmLogin().setVisible(true);
         return null;
     }
 
     private void closeWindows() {
+        if (inactivityTimer != null) inactivityTimer.stop();
+        if (activityListener != null) java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(activityListener);
+        if (reportsForm != null) reportsForm.dispose();
+        for (java.awt.Window w : getOwnedWindows()) w.dispose();
         for (FrmOperations form:operationForms) {
             form.dispose();
         }
@@ -812,7 +907,7 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void logout() {
-        if (confirm(session != null && session.getCustomerOrder() != null?"Cerrar sesión? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Cerrar la sesión actual?")) {
+        if (confirm(session != null && session.getCustomerOrder() != null?"Cerrar sesión? La mesa seguirá ocupada; vuelva a ingresar con el código de mesa.":"Cerrar la sesión actual?")) {
             FrmLogin login = new FrmLogin();
             closeWindows();
             login.setVisible(true);
@@ -820,14 +915,14 @@ public class FrmMain extends javax.swing.JFrame {
     }
 
     private void exit() {
-        if (confirm(session != null && session.getCustomerOrder() != null?"Salir? La mesa seguirá ocupada; solicite ayuda al mesero para continuar.":"Salir de SaborCodeV1.3.0?")) {
+        if (confirm(session != null && session.getCustomerOrder() != null?"Salir? La mesa seguirá ocupada; vuelva a ingresar con el código de mesa.":"Salir de SaborCodeV1.3.0?")) {
             closeWindows();
             System.exit(0);
         }
     }
 
     private void guide() {
-        display("Cómo usar SaborCodeV1.3.0", "1. Administración: asignar roles.\n2. Inventario: configurar recetas y reabastecer.\n3. Comensal: ingresar sin clave y elegir una mesa libre; mesero: abrir mesa para atención manual.\n4. Pedidos: agregar productos al carrito y confirmar una sola orden.\n5. Cocina: preparar y marcar listo; mesero entrega.\n6. Pedidos: cobrar; Mesas: liberar.\n7. Atención: atender solicitudes del cliente.\nUse Actualizar en los paneles para consultar cambios de otras computadoras.");
+        display("Cómo usar SaborCodeV1.3.0", "1. Administración: asignar roles.\n2. Inventario: configurar recetas y reabastecer.\n3. Mesero: abrir mesa y entregar el código; comensal: elegir la mesa e ingresar el código.\n4. Pedidos: agregar productos al carrito y confirmar una sola orden.\n5. Cocina: preparar y marcar listo; mesero entrega.\n6. Pedidos: cobrar; Mesas: liberar.\n7. Atención: atender solicitudes del cliente.\nUse Actualizar en los paneles para consultar cambios de otras computadoras.");
         lblStatus.setText("Guía de uso.");
     }
 
@@ -1083,7 +1178,7 @@ public class FrmMain extends javax.swing.JFrame {
             }
         });
         mnuAdmin.add(itmSales);
-        itmReport.setText("Reportes (tabla, PDF, Excel e impresión)");
+        itmReport.setText("Reportes");
         itmReport.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 itmReportActionPerformed(evt);
@@ -1216,7 +1311,7 @@ public class FrmMain extends javax.swing.JFrame {
     }//GEN-LAST:event_itmSalesActionPerformed
 
     private void itmReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmReportActionPerformed
-        runAction(Permission.INVENTORY_VIEW, () -> {new FrmReports(this,session).setVisible(true);return null;});
+        runAction(Permission.INVENTORY_VIEW, () -> {if (reportsForm == null || !reportsForm.isDisplayable()) reportsForm = new FrmReports(this,session); reportsForm.setVisible(true); return null;});
     }//GEN-LAST:event_itmReportActionPerformed
 
     private void itmEndDayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmEndDayActionPerformed

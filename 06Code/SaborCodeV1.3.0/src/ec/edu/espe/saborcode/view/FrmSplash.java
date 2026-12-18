@@ -1,6 +1,10 @@
 package ec.edu.espe.saborcode.view;
 
-import javax.swing.Timer;
+import javax.swing.*;
+import ec.edu.espe.saborcode.dao.*;
+import ec.edu.espe.saborcode.model.Manager;
+import ec.edu.espe.saborcode.util.MongoDBConnection;
+import org.bson.Document;
 
 /**
  * SaborCodeV1.3.0
@@ -57,20 +61,60 @@ public class FrmSplash extends javax.swing.JFrame {
 
     public void start() {
         setVisible(true);
-        Timer timer = new Timer(40, null);
-        timer.addActionListener(e -> {
-            if (!isDisplayable()) {
-                timer.stop();
-                return;
+        progressBar.setIndeterminate(true);
+        lblLoading.setText("Comprobando conexión a MongoDB...");
+        new SwingWorker<Boolean, String>() {
+            protected Boolean doInBackground() throws Exception {
+                MongoDBConnection.database().runCommand(new Document("ping", 1));
+                publish("Preparando colecciones e índices...");
+                OperationsDAO.prepareCollections();
+                publish("Consultando usuarios y catálogos...");
+                SaborCode.loadMenu();
+                return UserDAO.isEmpty();
             }
-            progressBar.setValue(progressBar.getValue() + 2);
-            if (progressBar.getValue() >= 100) {
-                timer.stop();
-                dispose();
-                new FrmLogin().setVisible(true);
+            protected void process(java.util.List<String> steps) { lblLoading.setText(steps.getLast()); }
+            protected void done() {
+                try {
+                    boolean empty = get();
+                    progressBar.setIndeterminate(false);
+                    progressBar.setValue(100);
+                    if (empty) {
+                        if (!firstAdmin()) { dispose(); return; }
+                    }
+                    dispose();
+                    new FrmLogin().setVisible(true);
+                } catch (Exception ex) {
+                    progressBar.setIndeterminate(false);
+                    Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                    lblLoading.setText("No se pudo inicializar.");
+                    if (JOptionPane.showConfirmDialog(FrmSplash.this, ec.edu.espe.saborcode.util.UiMessages.error(cause) + "\n¿Reintentar?",
+                            "Conexión", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) start();
+                    else dispose();
+                }
             }
-        });
-        timer.start();
+        }.execute();
+    }
+
+    private boolean firstAdmin() throws Exception {
+        JTextField username = new JTextField(18);
+        JPasswordField password = new JPasswordField(18), confirmation = new JPasswordField(18);
+        while (true) {
+            if (JOptionPane.showConfirmDialog(this, new Object[]{"Base sin usuarios. Cree la cuenta inicial autorizada:",
+                "Usuario", username, "Contraseña (mínimo 12 caracteres)", password, "Confirmar", confirmation},
+                    "Configuración inicial", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return false;
+            char[] a = password.getPassword(), b = confirmation.getPassword();
+            try {
+                if (!java.util.Arrays.equals(a,b)) throw new IllegalArgumentException("Las contraseñas no coinciden.");
+                UserDAO.bootstrap(Manager.prepareAdminDocument(username.getText(), a));
+                return true;
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
+            } finally {
+                java.util.Arrays.fill(a, '\0');
+                java.util.Arrays.fill(b, '\0');
+                password.setText(""); confirmation.setText("");
+            }
+        }
     }
 
     //GEN-BEGIN:variables

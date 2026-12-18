@@ -1,0 +1,19 @@
+PASS six digit code
+PASS separate internal session token
+PASS consultation keeps code
+PASS code scoped to table
+PASS different active tables
+PASS incorrect numeric attempt 0
+PASS incorrect numeric attempt 1
+PASS incorrect numeric attempt 2
+PASS lock persists outside login window
+PASS correct code after lock expires
+PASS legacy open order gets short code
+PASS legacy token preserved
+PASS same legacy order accessible
+PASS converted code remains stable
+PASS internal token not accepted as public code
+PASS released table rejects old code
+PASS new table account receives different code
+PASS new account accessible
+TOTAL PASS 18

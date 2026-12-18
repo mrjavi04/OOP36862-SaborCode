@@ -1,0 +1,9 @@
+SaborCodeV1.4.0 — Configuración nueva
+
+En una base NUEVA, SaborCode crea automáticamente las 15 colecciones y los índices al iniciar. También aparece la configuración del primer administrador si no hay usuarios. No existe una contraseña predeterminada.
+
+Alternativamente, ejecute Inicializar_MongoDB.js en mongosh conectado a un clúster de pruebas recién creado. Es opcional: la aplicación también realiza esa inicialización.
+
+Los JSON ilustrativos de catálogo y mesas son únicamente para una instalación vacía. Si se desea usar esos datos, importarlos ANTES de abrir por primera vez la aplicación para que la migración de nombres y tipos pueda normalizarlos. No importarlos en Atlas de producción, ni usar opciones de reemplazo.
+
+Para una base existente: no importar estos JSON, respaldar todos los datos y cerrar SaborCode en todas las computadoras. Probar la migración primero en un clúster independiente con copia de datos. La migración no cambia los IDs de registros anteriores, migra campos monetarios, nombres normalizados, cantidades antiguas y fechas de pago históricas; conserva la colección settings para consulta histórica y copia los contadores a counters. Si encuentra nombres duplicados, se detiene sin seleccionar ni borrar registros automáticamente. El proceso debe ejecutarse con una sola instancia antes de actualizar los demás equipos.

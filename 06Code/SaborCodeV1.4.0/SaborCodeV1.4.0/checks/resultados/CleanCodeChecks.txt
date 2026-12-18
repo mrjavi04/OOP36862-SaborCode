@@ -1,0 +1,21 @@
+PASS constructor defaults
+PASS chained constructor preserves selections
+PASS open order details immutable
+PASS open order drinks immutable
+PASS open order extras immutable
+PASS open order sides immutable
+PASS catalog mutation does not alter order
+PASS returned dish cannot alter order
+PASS named removal
+PASS paid order removal forbidden
+PASS new cart empty
+PASS cart subtotal exact
+PASS cart snapshot immutable
+PASS cart line replacement
+PASS cart removal
+PASS catalog selects injected recipe store
+PASS catalog repository substitution
+PASS report uses injected order store
+PASS report repository substitution
+PASS no real database needed for injected repository tests
+TOTAL PASS 20

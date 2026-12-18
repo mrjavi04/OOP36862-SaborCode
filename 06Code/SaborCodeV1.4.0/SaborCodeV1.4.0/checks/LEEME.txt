@@ -1,0 +1,18 @@
+Comprobaciones locales SaborCodeV1.4.0 — revisión de inspección
+
+En NetBeans, Clean and Build. Desde PowerShell en la carpeta del proyecto:
+New-Item -ItemType Directory -Force build/checks
+javac -encoding UTF-8 -cp "build/classes;lib/*" -d build/checks checks/*.java
+java -cp "build/checks;build/classes;lib/*" SmokeChecks
+java -cp "build/checks;build/classes;lib/*" CatalogReadChecks
+java -cp "build/checks;build/classes;lib/*" CrudBusinessChecks
+java -cp "build/checks;build/classes;lib/*" RecipeIdChecks
+java -cp "build/checks;build/classes;lib/*" InspectionChecks
+
+Pruebas adicionales:
+java -cp "build/checks;build/classes;lib/*" TableCodeChecks
+
+java -cp "build/checks;build/classes;lib/*" CleanCodeChecks
+
+Resultados en este entorno: 57, 85, 59, 22, 23, 18 y 20 comprobaciones respectivamente (284 total).
+Se actualizaron los escenarios locales de prueba para el nuevo flujo de código de mesa, IDs generados, almacenamiento monetario decimal y eliminación lógica. Las pruebas JUnit originales de test/ no se ejecutaron. Las comprobaciones simuladas no comprueban MongoDB real, índices, migración/concurrencia de Atlas ni ventanas reales de NetBeans.

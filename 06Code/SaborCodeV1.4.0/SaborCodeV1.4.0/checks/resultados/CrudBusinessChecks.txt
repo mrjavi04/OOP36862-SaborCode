@@ -1,0 +1,60 @@
+PASS dishes C
+PASS dishes R
+PASS dishes U
+PASS dishes D (logical)
+PASS drinks C
+PASS drinks R
+PASS drinks U
+PASS drinks D (logical)
+PASS chickenPieces C
+PASS chickenPieces R
+PASS chickenPieces U
+PASS chickenPieces D (logical)
+PASS extraPortions C
+PASS extraPortions R
+PASS extraPortions U
+PASS extraPortions D (logical)
+PASS sides C
+PASS sides R
+PASS sides U
+PASS sides D (logical)
+PASS tables C
+PASS tables R
+PASS tables U
+PASS tables D (logical)
+PASS ingredients C
+PASS ingredients R
+PASS ingredients U
+PASS ingredients D
+PASS recipes C
+PASS recipes R
+PASS recipes U
+PASS blocked deletion of referenced ingredient
+PASS recipes D
+PASS users C
+PASS users R
+PASS users U
+PASS login valid
+PASS login invalid
+PASS users D (logical)
+PASS occupied table blocked
+PASS wrong table code
+PASS reopen existing table with code
+PASS insufficient stock blocked
+PASS no partial order after failure (simulated rollback)
+PASS restock
+PASS cart grouped and stock deducted
+PASS second ticket same account
+PASS pending cancellation restores stock
+PASS waiter cannot prepare
+PASS chef cannot deliver
+PASS cannot pay undelivered order
+PASS kitchen lifecycle
+PASS request bill
+PASS duplicate waiter call blocked
+PASS payment
+PASS optional tip persisted
+PASS exact total stored
+PASS paid table code invalid
+PASS table released
+TOTAL PASS 59
